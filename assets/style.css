@@ -57,9 +57,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .place-address { font-size: 12px; color: #8c928d; line-height: 1.7; margin: 3px 0 0; }
 .place-summary { font-size: 13px; color: #69736b; line-height: 1.75; word-break: keep-all; margin: 14px 0 0; }
 .place-title-row + .place-summary { margin-top: 10px; }
-.place-note { margin: 14px 0 0; }
-.place-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 9px; background: #f6f7f5; }
-.place-note .place-summary { margin-top: 8px; color: #38423b; overflow-wrap: anywhere; }
 .place-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
 .place-actions a { display: flex; align-items: center; min-height: 40px; border-radius: 9px; text-decoration: none; font-size: 12px; font-weight: 600; }
 .review-divider { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
@@ -74,14 +71,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .naver-link { justify-content: center; gap: 8px; color: #fff; background: #03c75a; }
 .naver-link:hover { background: #02b350; }
 .naver-logo { display: block; width: 48px; height: auto; }
-.new-place { position: absolute; z-index: 500; top: 16px; right: 16px; padding: 10px 13px; border-radius: 20px; color: #354b3e; font-size: 13px; font-weight: 650; }
-.write-note { display: inline-flex; align-items: center; min-height: 44px; margin: 8px 0 -10px; color: #455d50; font-size: 12px; text-underline-offset: 3px; }
-.pick-pin { position: absolute; z-index: 450; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; background: #254d39; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 0 2px #254d39; pointer-events: none; }
-.pick-panel { position: absolute; z-index: 600; bottom: 75px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); border-radius: 14px; padding: 12px 16px; text-align: center; }
-.pick-panel p { font-size: 13px; margin: 0 0 8px; }
-.pick-panel button, .write-new { display: inline-block; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
-.pick-panel button { border: 0; color: #455d50; background: #f0f3ef; }
-.write-new { background: #254d39; color: white; text-decoration: none; }
 .review-empty { color: #9ba19a; font-size: 11px; border-top: 1px solid #eef0eb; padding-top: 13px; margin: 17px 0 0; line-height: 1.6; }
 .food-marker { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: #38423b; overflow: visible; }
 /* 40px 클릭 영역을 유지하고 기존 36px 마커 그림을 추가로 10% 줄입니다. */

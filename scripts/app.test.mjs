@@ -86,19 +86,3 @@ test("팝업은 모든 리뷰 링크를 최근 등록 순으로 표시하고 개
   context.selectPlace(context.validatePlaces([place])[0]);
   assert.ok(content.children.some(child => child.className === "review-empty"));
 });
-
-test("블로그 링크가 없어도 배포 경로의 사진과 한줄평을 같은 카드에 표시한다", () => {
-  const { context, elements } = app();
-  context.selectPlace(context.validatePlaces([{ ...place, photo: "assets/photos/meal.webp", summary: "면이 쫄깃하다" }])[0]);
-  const children = elements.get("#detail-content").children;
-  const note = children.find(child => child.tagName === "figure");
-  assert.equal(note.children[0].src, "https://example.com/foodimap/assets/photos/meal.webp");
-  assert.equal(note.children[1].textContent, "면이 쫄깃하다");
-  assert.ok(!children.some(child => child.className === "review-empty"));
-  const form = new URL(children.find(child => child.className === "write-note").href);
-  assert.equal(form.searchParams.get("template"), "place-note.yml");
-  assert.equal(form.searchParams.get("place"), place.id);
-  context.selectPlace(context.validatePlaces([{ ...place, noteIssue: 9 }])[0]);
-  assert.equal(elements.get("#detail-content").children.find(child => child.className === "write-note").href,
-    "https://github.com/dgddgd314/foodimap/issues/9");
-});

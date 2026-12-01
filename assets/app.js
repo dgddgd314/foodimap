@@ -12,15 +12,6 @@ let map;
 let places = [];
 let selectedId = null;
 let activeView = "gwanak";
-const issueBase = "https://github.com/dgddgd314/foodimap/issues/";
-
-// 선택한 식당이나 좌표를 GitHub 사진 등록 폼의 기본값으로 전달합니다.
-function noteForm(template, fields) {
-  const url = new URL("new", issueBase);
-  url.searchParams.set("template", template);
-  for (const [key, value] of Object.entries(fields)) url.searchParams.set(key, value);
-  return url.href;
-}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -68,7 +59,6 @@ function validatePlaces(data) {
     ids.add(place.id);
     return { ...place, name: place.name.trim(), area: typeof place.area === "string" ? place.area : "",
       summary: typeof place.summary === "string" ? place.summary : "", reviews,
-      photo: reviewUrl(place.photo, document.baseURI),
       address: typeof place.address === "string" ? place.address : "",
       addressDetail: typeof place.addressDetail === "string" ? place.addressDetail : "",
       naverUrl: reviewUrl(place.naverUrl) };
@@ -127,10 +117,8 @@ function scoreMarker(score, className = "") {
   return svg;
 }
 
-// 식당 사진과 한줄평을 먼저 보여주고 연결된 블로그 글은 최근 등록 순으로 표시합니다.
+// 식당과 누적 평점 아래에 연결된 리뷰를 최근 등록 순서로 모두 표시합니다.
 function selectPlace(place, fromKeyboard = false) {
-  document.querySelector("#pick-location").hidden = true;
-  document.querySelector("#new-place").setAttribute("aria-expanded", "false");
   selectedId = place.id;
   content.replaceChildren();
   const heading = element("h1", "place-name", place.name);
@@ -146,24 +134,7 @@ function selectPlace(place, fromKeyboard = false) {
   titleRow.append(identity, score);
   content.append(titleRow);
   if (place.address) content.append(element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" ")));
-  if (place.photo) {
-    const note = element("figure", "place-note");
-    const photo = element("img", "place-photo");
-    photo.alt = `${place.name} 방문 사진`;
-    photo.decoding = "async";
-    photo.addEventListener("error", () => {
-      photo.remove();
-      if (!place.summary) note.remove();
-    }, { once: true });
-    photo.src = place.photo;
-    note.append(photo);
-    if (place.summary) note.append(element("figcaption", "place-summary", place.summary));
-    content.append(note);
-  } else if (place.summary) content.append(element("p", "place-summary", place.summary));
-  const write = element("a", "write-note", place.noteIssue ? "한줄평 수정 ↗" : "한줄평 남기기 ↗");
-  write.href = place.noteIssue ? `${issueBase}${place.noteIssue}`
-    : noteForm("place-note.yml", { place: place.id, title: `[맛집지도] ${place.name}` });
-  content.append(write);
+  if (place.summary) content.append(element("p", "place-summary", place.summary));
   const actions = element("div", "place-actions");
   if (place.naverUrl) {
     const link = element("a", "naver-link", "네이버 지도 ↗");
@@ -185,7 +156,7 @@ function selectPlace(place, fromKeyboard = false) {
     for (const review of linkedReviews) actions.append(makeReviewLink(review, place.name));
   }
   if (actions.childElementCount) content.append(actions);
-  if (!linkedReviews.length && !place.summary && !place.photo) content.append(element("p", "review-empty", "아직 연결된 리뷰가 없습니다."));
+  if (!linkedReviews.length) content.append(element("p", "review-empty", "아직 연결된 리뷰가 없습니다."));
   detail.hidden = false;
   updateSelection();
   updateVisiblePlaces();
@@ -310,37 +281,7 @@ async function locate() {
   }
 }
 
-// 지도 중심에 표시점을 두고 선택한 위치에서 새 식당 작성으로 이동합니다.
-function setupNotePicker() {
-  const toggle = document.querySelector("#new-place");
-  const picker = document.querySelector("#pick-location");
-  const link = document.querySelector("#write-new");
-  // 사용자가 지도 중심을 옮기면 폼에 전달할 좌표도 갱신합니다.
-  function updatePosition() {
-    if (!picker.hidden) link.href = noteForm("new-place-note.yml", { position: map.getCenter().map(n => n.toFixed(6)).join(", ") });
-  }
-  // 위치 선택을 시작하거나 취소하고 키보드 포커스를 해당 조작으로 돌립니다.
-  function setPicking(active) {
-    picker.hidden = !active;
-    toggle.setAttribute("aria-expanded", String(active));
-    if (active) {
-      closeDetail();
-      updatePosition();
-      link.focus();
-    } else toggle.focus();
-    updateVisiblePlaces();
-  }
-  toggle.disabled = false;
-  toggle.addEventListener("click", () => setPicking(picker.hidden));
-  document.querySelector("#cancel-pick").addEventListener("click", () => setPicking(false));
-  link.addEventListener("click", updatePosition);
-  map.onMove(updatePosition);
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !picker.hidden) setPicking(false);
-  });
-}
-
-// 블로그 로고와 식당 데이터·지도·키보드·지역 선택·기록 동작을 연결합니다.
+// 블로그 로고 링크를 설정하고 식당 데이터·지도·키보드·지역 선택 동작을 연결합니다.
 async function init() {
   const config = window.FOODIMAP_CONFIG || {};
   if (reviewUrl(config.blogUrl)) {
@@ -366,7 +307,6 @@ async function init() {
     map.onMove(updateVisiblePlaces);
     map.onDrag(() => { clearPreset(); closeDetail(); });
     map.onClick(() => closeDetail());
-    setupNotePicker();
     const locateButton = document.querySelector("#locate");
     locateButton.disabled = false;
     locateButton.addEventListener("click", locate);
