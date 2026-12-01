@@ -57,9 +57,7 @@ function validatePlaces(data) {
         reviewImage: reviewUrl(review.reviewImage, document.baseURI) };
     });
     ids.add(place.id);
-    const photo = reviewUrl(place.photo, document.baseURI)
-      || reviews.findLast(review => !review.reviewUrl && review.reviewImage)?.reviewImage;
-    return { ...place, photo, name: place.name.trim(), area: typeof place.area === "string" ? place.area : "",
+    return { ...place, name: place.name.trim(), area: typeof place.area === "string" ? place.area : "",
       summary: typeof place.summary === "string" ? place.summary : "", reviews,
       address: typeof place.address === "string" ? place.address : "",
       addressDetail: typeof place.addressDetail === "string" ? place.addressDetail : "",
@@ -77,35 +75,37 @@ function scoreColor(score) {
   return `rgb(${stops[index].map((value, i) => Math.round(value + (stops[index + 1][i] - value) * fraction)).join(",")})`;
 }
 
-// 대표이미지와 글 제목·방문 평점·게시일을 표시하는 리뷰 링크를 만듭니다.
-function makeReviewLink(review, placeName) {
-  const title = review.reviewTitle || `${placeName} 리뷰`;
+// 블로그 글은 링크로, 한줄평은 사진과 해당 평점을 담은 읽기 전용 카드로 표시합니다.
+function makeReviewCard(review, placeName) {
+  const title = review.reviewTitle || (review.reviewUrl ? `${placeName} 리뷰` : "");
   const dateText = review.reviewDate.replaceAll("-", ".");
-  const link = element("a", "review-link");
-  link.href = review.reviewUrl;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.setAttribute("aria-label", `${title}, ${review.score.toFixed(1)}점${dateText ? `, ${dateText} 게시` : ""} (새 탭)`);
+  const card = review.reviewUrl ? element("a", "review-link") : element("article", "review-note");
+  if (review.reviewUrl) {
+    card.href = review.reviewUrl;
+    card.target = "_blank";
+    card.rel = "noopener noreferrer";
+    card.setAttribute("aria-label", `${title}, ${review.score.toFixed(1)}점${dateText ? `, ${dateText} 게시` : ""} (새 탭)`);
+  }
   if (review.reviewImage) {
     const image = element("img", "review-image");
     image.src = review.reviewImage;
-    image.alt = "";
+    image.alt = review.reviewUrl ? "" : `${placeName} 사진`;
     image.width = 88;
     image.height = 72;
     image.decoding = "async";
     image.addEventListener("error", () => image.remove(), { once: true });
-    link.append(image);
+    card.append(image);
   }
   const text = element("span", "review-text");
-  text.append(element("span", "review-title", title));
+  if (title) text.append(element("span", "review-title", title));
   text.append(element("span", "review-score", `${review.score.toFixed(1)}점`));
   if (review.reviewDate) {
     const date = element("time", "review-date", dateText);
     date.dateTime = review.reviewDate;
     text.append(date);
   }
-  link.append(text);
-  return link;
+  card.append(text);
+  return card;
 }
 
 // 지도와 상세 평점에 같은 모양과 점수 색상의 마커를 만듭니다.
@@ -119,7 +119,7 @@ function scoreMarker(score, className = "") {
   return svg;
 }
 
-// 식당의 한줄평과 사진을 표시하고 연결된 블로그 글을 최근 등록 순으로 보여줍니다.
+// 식당 정보와 누적 평점 아래에 한줄평과 블로그 리뷰를 최신순으로 보여줍니다.
 function selectPlace(place, fromKeyboard = false) {
   selectedId = place.id;
   content.replaceChildren();
@@ -136,26 +136,7 @@ function selectPlace(place, fromKeyboard = false) {
   titleRow.append(identity, score);
   content.append(titleRow);
   if (place.address) content.append(element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" ")));
-  if (place.photo) {
-    const image = element("img", "place-photo");
-    image.alt = `${place.name} 방문 사진`;
-    image.decoding = "async";
-    image.addEventListener("error", () => image.remove(), { once: true });
-    image.src = place.photo;
-    content.append(image);
-  }
   if (place.summary) content.append(element("p", "place-summary", place.summary));
-  const issueBase = "https://github.com/dgddgd314/foodimap/issues/";
-  const write = element("a", "write-note", place.noteIssue ? "한줄평 수정 ↗" : "한줄평 남기기 ↗");
-  const form = new URL(place.noteIssue ? String(place.noteIssue) : "new", issueBase);
-  if (!place.noteIssue) {
-    form.searchParams.set("template", "place-note.yml");
-    form.searchParams.set("title", `[맛집지도] ${place.name}`);
-    const sharedName = places.some(other => other.id !== place.id && other.name === place.name);
-    form.searchParams.set("place", sharedName ? place.id : place.name);
-  }
-  write.href = form.href;
-  content.append(write);
   const actions = element("div", "place-actions");
   if (place.naverUrl) {
     const link = element("a", "naver-link", "네이버 지도 ↗");
@@ -171,13 +152,13 @@ function selectPlace(place, fromKeyboard = false) {
     link.setAttribute("aria-label", `${place.name} 네이버 지도에서 보기 (새 탭)`);
     actions.append(link);
   }
-  const linkedReviews = place.reviews.filter(review => review.reviewUrl).toReversed();
-  if (linkedReviews.length) {
+  const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage).toReversed();
+  if (visibleReviews.length) {
     actions.append(element("hr", "review-divider"));
-    for (const review of linkedReviews) actions.append(makeReviewLink(review, place.name));
+    for (const review of visibleReviews) actions.append(makeReviewCard(review, place.name));
   }
   if (actions.childElementCount) content.append(actions);
-  if (!linkedReviews.length && !place.summary && !place.photo) content.append(element("p", "review-empty", "아직 연결된 리뷰가 없습니다."));
+  if (!visibleReviews.length && !place.summary) content.append(element("p", "review-empty", "아직 등록된 리뷰가 없습니다."));
   detail.hidden = false;
   updateSelection();
   updateVisiblePlaces();

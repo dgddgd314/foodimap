@@ -46,20 +46,20 @@ function app() {
 
 const place = { id: "place", name: "식당", lat: 37.5, lng: 127, score: 3.5 };
 
-test("블로그 없이 직접 등록한 사진과 한줄평을 표시하고 식당을 작성 양식에 전달한다", () => {
+test("블로그 없는 한줄평·사진·개별 평점을 같은 카드에 최신순으로 표시한다", () => {
   const { context, elements } = app();
-  const reviewImage = "https://example.com/meal.jpg";
-  const draft = { ...place, summary: "고소한 들깨 국물", reviews: [{ score: 3.5, reviewImage }] };
-  for (const photo of [undefined, "https://github.com/user-attachments/files/123/meal.png"]) {
-    context.selectPlace(context.validatePlaces([{ ...draft, photo }])[0]);
-    const children = elements.get("#detail-content").children;
-    assert.equal(children.find(child => child.className === "place-photo").src, photo ?? reviewImage);
-    assert.equal(children.find(child => child.className === "place-summary").textContent, draft.summary);
-    assert.equal(children.some(child => child.className === "review-empty"), false);
-    const form = new URL(children.find(child => child.className === "write-note").href);
-    assert.equal(form.searchParams.get("template"), "place-note.yml");
-    assert.equal(form.searchParams.get("place"), place.name);
-  }
+  const reviews = [
+    { score: 4.5, reviewTitle: "첫 한줄평", reviewImage: "./assets/photos/meal.jpg" },
+    { score: 0, reviewTitle: "둘째 한줄평" },
+  ];
+  context.selectPlace(context.validatePlaces([{ ...place, reviews }])[0]);
+  const detail = elements.get("#detail-content").children;
+  const cards = detail.find(child => child.className === "place-actions").children.filter(child => child.tagName === "article");
+  assert.deepEqual(cards.map(card => card.children.at(-1).children.map(text => text.textContent)), [
+    ["둘째 한줄평", "0.0점"], ["첫 한줄평", "4.5점"],
+  ]);
+  assert.equal(cards[1].children[0].src, "https://example.com/foodimap/assets/photos/meal.jpg");
+  assert.ok(!detail.some(child => child.className === "review-empty" || child.tagName === "a"));
 });
 
 test("점수 색상은 0점 파랑·2점 초록·3.5점 노랑·5점 빨강과 중간값을 연결한다", () => {

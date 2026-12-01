@@ -8,7 +8,7 @@ import { findPlace, geocode, savePlace, validateDraft } from "./place-registrati
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
 if (args.includes("--help")) {
-  console.log("사용법: npm run add-place [-- --input .local/restaurant.json]\n네이버 링크로 새 식당을 등록하거나 기존 식당에 리뷰를 추가합니다.\n기존 식당은 좌표 변환 없이 이전 누적 평점과 새 평점을 절반씩 반영합니다.\n새 식당의 좌표 변환에는 기본 주소만 사용하며 층·호수는 별도로 저장합니다. Client Secret은 .env.local에만 입력하세요.");
+  console.log("사용법: npm run add-place [-- --input .local/restaurant.json]\n네이버 링크로 새 식당을 등록하거나 기존 식당에 리뷰를 추가합니다.\n블로그 링크를 비우면 한줄평을 입력합니다. 사진 절대경로를 붙여 넣으면 저장할 때 assets/photos/로 복사합니다.\n기존 식당은 좌표 변환 없이 이전 누적 평점과 새 평점을 절반씩 반영합니다.\n새 식당의 좌표 변환에는 기본 주소만 사용하며 층·호수는 별도로 저장합니다. Client Secret은 .env.local에만 입력하세요.");
   process.exit(0);
 }
 
@@ -35,12 +35,13 @@ try {
     addressDetail: previous ? previous.addressDetail : await ask("상세주소 (층·호수, 선택)", initial.addressDetail),
     area: previous ? previous.area : await ask("지역 표시 (선택)", initial.area),
     score: await ask("이번 방문 평점 (0~5)", initial.score),
-    summary: previous ? previous.summary : await ask("식당 한 줄 메모 (선택)", initial.summary),
-    reviewUrl: await ask("티스토리 리뷰 링크 (선택)", initial.reviewUrl),
-    reviewTitle: await ask("리뷰 제목 (비우면 OG 자동 입력)", initial.reviewTitle),
-    reviewDate: await ask("리뷰 게시일 YYYY-MM-DD (비우면 자동 입력)", initial.reviewDate),
-    reviewImage: await ask("대표사진 웹 주소 (선택, 블로그 글이 없어도 지도에 표시)", initial.reviewImage),
+    summary: previous ? previous.summary : initial.summary,
+    reviewUrl: await ask("블로그 리뷰 링크 (한줄평만 남기려면 Enter)", initial.reviewUrl),
   };
+  if (draft.reviewUrl && !previous) draft.summary = await ask("식당 한 줄 메모 (선택)", initial.summary);
+  draft.reviewTitle = await ask(draft.reviewUrl ? "리뷰 제목 (비우면 자동 입력)" : "한줄평 (선택)", initial.reviewTitle);
+  draft.reviewDate = draft.reviewUrl ? await ask("리뷰 게시일 YYYY-MM-DD (비우면 자동 입력)", initial.reviewDate) : initial.reviewDate;
+  draft.reviewImage = await ask("사진 파일 절대경로 또는 웹 이미지 주소 (선택)", initial.reviewImage);
   draft.score = draft.score === "" ? null : Number(draft.score);
   const validated = validateDraft(draft);
   let location;
@@ -53,12 +54,13 @@ try {
     location = candidates[choice - 1];
   }
   const score = previous ? (previous.score + validated.score) / 2 : validated.score;
-  console.log(`\n${validated.name} · 이번 평점 ${validated.score} · 반영 후 총점 ${score}\n주소: ${validated.address}\n상세주소: ${validated.addressDetail || "없음"}\n${validated.naverUrl}\n리뷰: ${validated.reviewUrl || "아직 없음"}`);
+  console.log(`\n${validated.name} · 이번 평점 ${validated.score} · 반영 후 총점 ${score}\n주소: ${validated.address}\n상세주소: ${validated.addressDetail || "없음"}\n${validated.naverUrl}\n리뷰: ${validated.reviewUrl || validated.reviewTitle || "없음"}\n사진: ${validated.reviewImage || "직접 지정 안 함"}`);
   if (!/^(y|yes)$/i.test((await prompt.question("위 기록을 저장할까요? (y/N): ")).trim())) {
     console.log("저장하지 않았습니다.");
   } else {
     const result = await savePlace(file, validated, location);
-    console.log(`저장했습니다: data/places.json (${result.id}) · 누적 평점 ${result.score}\n미리보기에서 기록을 확인한 뒤 foodimap 저장소에 반영하면 됩니다.`);
+    console.log(`저장했습니다: data/places.json (${result.id}) · 누적 평점 ${result.score}`);
+    if (path.isAbsolute(validated.reviewImage)) console.log(`복사한 사진: ${result.reviews.at(-1).reviewImage}`);
   }
 } catch (error) {
   console.error(error.message);

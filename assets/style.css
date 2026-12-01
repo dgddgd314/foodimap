@@ -57,14 +57,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .place-address { font-size: 12px; color: #8c928d; line-height: 1.7; margin: 3px 0 0; }
 .place-summary { font-size: 13px; color: #69736b; line-height: 1.75; word-break: keep-all; margin: 14px 0 0; }
 .place-title-row + .place-summary { margin-top: 10px; }
-.place-photo { display: block; width: 100%; max-height: 220px; margin-top: 14px; object-fit: contain; border-radius: 9px; }
-.place-photo + .place-summary { margin-top: 8px; overflow-wrap: anywhere; }
-.write-note { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -12px; color: #455d50; font-size: 12px; text-underline-offset: 3px; }
 .place-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
 .place-actions a { display: flex; align-items: center; min-height: 40px; border-radius: 9px; text-decoration: none; font-size: 12px; font-weight: 600; }
 .review-divider { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .review-link { gap: 12px; color: #303a33; }
-.review-link + .review-link { margin-top: 16px; }
+:is(.review-link, .review-note) + :is(.review-link, .review-note) { margin-top: 16px; }
+.review-note { display: grid; gap: 8px; }
+.review-note .review-image { width: 100%; height: auto; max-height: 220px; object-fit: contain; }
 .review-link:hover { background: #f5f7f3; }
 .review-image { display: block; flex: 0 0 88px; width: 88px; height: 72px; object-fit: cover; border-radius: 8px; }
 .review-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

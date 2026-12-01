@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, writeFile, readdir, unlink, rmdir } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { mkdir, mkdtemp, readFile, writeFile, readdir, rm, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { findPlace, naverPlace, geocode, savePlace, validateDraft } from "./place-registration.mjs";
 
@@ -11,16 +11,13 @@ const auth = { clientId: "test-client-id", clientSecret: "test-client-secret" };
 const addressResponse = { status: "OK", meta: { totalCount: 1 }, addresses: [{ roadAddress: location.address, x: String(location.lng), y: String(location.lat) }] };
 const reply = body => async () => new Response(JSON.stringify(body), { status: 200 });
 
+// 실제 배치처럼 data와 assets를 분리한 임시 프로젝트를 만들고 검사 후 정리합니다.
 async function fixture(t) {
-  const parent = fileURLToPath(new URL("../.local/", import.meta.url));
-  await mkdir(parent, { recursive: true });
-  const dir = await mkdtemp(path.join(parent, "registration-test-"));
-  const file = path.join(dir, "places.json");
+  const dir = await mkdtemp(path.join(tmpdir(), "foodimap-registration-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, "data"));
+  const file = path.join(dir, "data", "places.json");
   await writeFile(file, "[]\n");
-  t.after(async () => {
-    for (const entry of await readdir(dir)) await unlink(path.join(dir, entry));
-    await rmdir(dir);
-  });
   return file;
 }
 
@@ -54,6 +51,33 @@ test("선택한 리뷰 제목·게시일·외부 이미지 주소를 보존하�
   assert.throws(() => validateDraft({ ...draft, reviewImage: "javascript:alert(1)" }));
   assert.throws(() => validateDraft({ ...draft, reviewImage: "./assets/photo.jpg" }));
   assert.throws(() => validateDraft({ ...draft, reviewDate: "어제" }));
+});
+
+test("따옴표·공백이 있는 절대경로를 복사하고 블로그 없는 한줄평과 점수를 함께 저장한다", async t => {
+  const file = await fixture(t);
+  const root = path.resolve(path.dirname(file), "..");
+  const source = path.join(root, "음식 사진.PNG");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+Xr8AAAAASUVORK5CYII=", "base64");
+  await writeFile(source, png);
+  const input = { ...draft, reviewImage: `"${source}"`, reviewTitle: "면이 쫄깃하다", score: 4.5 };
+  const first = await savePlace(file, input, location);
+  const next = await savePlace(file, { ...input, reviewTitle: "국물이 진하다", score: 3 });
+  assert.equal(next.score, 3.75);
+  assert.deepEqual(next.reviews[0], first.reviews[0]);
+  assert.notEqual(next.reviews[0].reviewImage, next.reviews[1].reviewImage);
+  assert.deepEqual(next.reviews.map(r => [r.reviewUrl, r.reviewTitle, r.score]), [[null, "면이 쫄깃하다", 4.5], [null, "국물이 진하다", 3]]);
+  assert.deepEqual(await readFile(source), png);
+  await unlink(source);
+  for (const review of next.reviews) {
+    assert.match(review.reviewImage, /^\.\/assets\/photos\/[\w-]+\.png$/);
+    assert.deepEqual(await readFile(path.resolve(root, review.reviewImage)), png);
+  }
+  const json = await readFile(file, "utf8");
+  assert.ok(!json.includes("음식 사진"));
+  await assert.rejects(() => savePlace(file, input), { code: "ENOENT" });
+  assert.equal(await readFile(file, "utf8"), json);
+  assert.equal((await readdir(path.join(root, "assets", "photos"))).length, 2);
+  assert.throws(() => validateDraft({ ...input, reviewImage: path.join(root, "script.html") }), /사진/);
 });
 
 test("주소를 API에 전달하고 x/y를 경도/위도로 저장한다", async () => {

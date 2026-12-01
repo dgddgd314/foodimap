@@ -1,5 +1,7 @@
-import { open, readFile, rename, unlink } from "node:fs/promises";
+import { constants } from "node:fs";
+import { copyFile, mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 
 export function naverPlace(value) {
   let url;
@@ -29,7 +31,25 @@ function reviewEntry({ score, reviewUrl = null, reviewTitle = "", reviewDate = "
   return { score, reviewUrl, reviewTitle, reviewDate, reviewImage };
 }
 
-// 식당 입력과 선택적인 리뷰 정보를 검증하고 비어 있는 리뷰 필드는 OG 자동 입력용으로 남깁니다.
+// 탐색기에서 복사한 사진 절대경로와 기존 웹 이미지 주소를 구분해 정규화합니다.
+function reviewImageInput(value) {
+  if (value == null || value === "") return "";
+  if (typeof value !== "string") throw new Error("사진 파일의 절대경로 또는 웹 이미지 주소를 입력해주세요.");
+  const image = value.trim().replace(/^(["'])(.*)\1$/, "$2");
+  if (path.isAbsolute(image)) {
+    if (!/\.(?:jpe?g|png|webp|gif|avif)$/i.test(image)) {
+      throw new Error("사진은 JPG, PNG, WebP, GIF 또는 AVIF 파일을 선택해주세요.");
+    }
+    return image;
+  }
+  const url = URL.canParse(image) ? new URL(image) : null;
+  if (!url || !["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("사진 파일의 절대경로 또는 http(s) 이미지 주소를 입력해주세요.");
+  }
+  return url.href;
+}
+
+// 식당 입력과 선택적인 리뷰 정보를 검증하고 로컬 사진은 저장 확인 전까지 복사하지 않습니다.
 export function validateDraft(input) {
   const place = naverPlace(input?.naverUrl);
   for (const key of ["name", "address"]) {
@@ -57,15 +77,7 @@ export function validateDraft(input) {
   if (reviewDate && (!/^\d{4}-\d{2}-\d{2}$/.test(reviewDate) || !Number.isFinite(Date.parse(reviewDate)))) {
     throw new Error("리뷰 게시일은 YYYY-MM-DD 형식으로 입력해주세요.");
   }
-  let reviewImage = "";
-  if (input.reviewImage) {
-    let url;
-    try { url = new URL(input.reviewImage); } catch { throw new Error("대표사진의 웹 이미지 주소를 확인해주세요."); }
-    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-      throw new Error("대표사진은 http 또는 https 이미지 링크를 사용해주세요.");
-    }
-    reviewImage = url.href;
-  }
+  const reviewImage = reviewImageInput(input.reviewImage);
   return {
     id: `naver-${place.naverPlaceId}`, ...place,
     name: input.name.trim(), address: input.address.trim(),
@@ -120,7 +132,7 @@ export async function geocode(address, { clientId, clientSecret, fetchImpl = fet
   return results;
 }
 
-// 기존 식당 정보·메모를 유지하며 리뷰와 가중 평점을 추가하고 새 식당만 좌표를 받아 저장합니다.
+// 등록을 잠근 뒤 로컬 사진을 복사하고 리뷰·평점을 저장하며 실패하면 이번 복사본을 지웁니다.
 export async function savePlace(file, draft, location) {
   const lockPath = `${file}.lock`;
   let lock;
@@ -129,6 +141,7 @@ export async function savePlace(file, draft, location) {
     throw error;
   }
   const temporary = `${file}.${randomUUID()}.tmp`;
+  let copiedPhoto;
   try {
     const existing = JSON.parse(await readFile(file, "utf8"));
     if (!Array.isArray(existing)) throw new Error("기존 식당 데이터가 배열이 아닙니다.");
@@ -158,6 +171,15 @@ export async function savePlace(file, draft, location) {
     }
     // 리뷰는 배열에만 저장하고 기존 단일 리뷰 필드는 첫 추가 시 옮깁니다.
     for (const key of ["reviewUrl", "reviewTitle", "reviewDate", "reviewImage"]) delete record[key];
+    if (path.isAbsolute(review.reviewImage)) {
+      const photos = path.resolve(path.dirname(file), "../assets/photos");
+      const filename = `${place.naverPlaceId}-${randomUUID()}${path.extname(review.reviewImage).toLowerCase()}`;
+      const destination = path.join(photos, filename);
+      await mkdir(photos, { recursive: true });
+      await copyFile(review.reviewImage, destination, constants.COPYFILE_EXCL);
+      copiedPhoto = destination;
+      review.reviewImage = `./assets/photos/${filename}`;
+    }
     const output = await open(temporary, "wx");
     try {
       await output.writeFile(`${JSON.stringify(existing, null, 2)}\n`, "utf8");
@@ -165,6 +187,9 @@ export async function savePlace(file, draft, location) {
     } finally { await output.close(); }
     await rename(temporary, file);
     return record;
+  } catch (error) {
+    if (copiedPhoto) await unlink(copiedPhoto);
+    throw error;
   } finally {
     try {
       await unlink(temporary).catch(error => { if (error.code !== "ENOENT") throw error; });
