@@ -176,13 +176,17 @@ test("빌드는 원본 JSON을 바꾸지 않고 공개 파일과 OG 주소만 �
   const check = await buildSite({ rootDir, now, checkOnly: true, fetchImpl: async () => { throw new Error("점검 중 원문 요청 금지"); } });
   assert.equal(check.refreshNeeded, true);
   assert.equal((await readdir(rootDir)).includes("_site"), false);
-  await buildSite({ rootDir, now, fetchImpl: async () => new Response(html) });
+  const photo = "https://github.com/user-attachments/files/123/dish.jpg";
+  const photoIssues = [{ number: 9, body: `### 식당 ID\n\nmultiple\n\n### 한줄평\n\n담백한 육수\n\n### 식당 사진\n\n![음식](${photo})` }];
+  await buildSite({ rootDir, now, photoIssues, fetchImpl: async () => new Response(html) });
   assert.equal((await buildSite({ rootDir, now, checkOnly: true })).refreshNeeded, false);
   assert.equal(await readFile(path.join(rootDir, "data", "places.json"), "utf8"), source);
   const built = JSON.parse(await readFile(path.join(rootDir, "_site", "data", "places.json"), "utf8"));
   assert.match(built[0].reviewImage, /^https:/);
   assert.equal(built[1].reviews[0].reviewImage, built[0].reviewImage);
   assert.equal(built[1].score, 3.5);
+  assert.equal(built[1].photo, photo);
+  assert.equal(built[1].summary, "담백한 육수");
   assert.deepEqual((await readdir(path.join(rootDir, "_site"))).sort(), [".nojekyll", "assets", "data", "index.html"]);
   assert.deepEqual(await readdir(path.join(rootDir, "_site", "assets")), ["app.js"]);
 });

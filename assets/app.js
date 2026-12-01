@@ -57,7 +57,9 @@ function validatePlaces(data) {
         reviewImage: reviewUrl(review.reviewImage, document.baseURI) };
     });
     ids.add(place.id);
-    return { ...place, name: place.name.trim(), area: typeof place.area === "string" ? place.area : "",
+    const photo = reviewUrl(place.photo, document.baseURI)
+      || reviews.findLast(review => !review.reviewUrl && review.reviewImage)?.reviewImage;
+    return { ...place, photo, name: place.name.trim(), area: typeof place.area === "string" ? place.area : "",
       summary: typeof place.summary === "string" ? place.summary : "", reviews,
       address: typeof place.address === "string" ? place.address : "",
       addressDetail: typeof place.addressDetail === "string" ? place.addressDetail : "",
@@ -117,7 +119,7 @@ function scoreMarker(score, className = "") {
   return svg;
 }
 
-// 식당과 누적 평점 아래에 연결된 리뷰를 최근 등록 순서로 모두 표시합니다.
+// 식당의 한줄평과 사진을 표시하고 연결된 블로그 글을 최근 등록 순으로 보여줍니다.
 function selectPlace(place, fromKeyboard = false) {
   selectedId = place.id;
   content.replaceChildren();
@@ -134,7 +136,26 @@ function selectPlace(place, fromKeyboard = false) {
   titleRow.append(identity, score);
   content.append(titleRow);
   if (place.address) content.append(element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" ")));
+  if (place.photo) {
+    const image = element("img", "place-photo");
+    image.alt = `${place.name} 방문 사진`;
+    image.decoding = "async";
+    image.addEventListener("error", () => image.remove(), { once: true });
+    image.src = place.photo;
+    content.append(image);
+  }
   if (place.summary) content.append(element("p", "place-summary", place.summary));
+  const issueBase = "https://github.com/dgddgd314/foodimap/issues/";
+  const write = element("a", "write-note", place.noteIssue ? "한줄평 수정 ↗" : "한줄평 남기기 ↗");
+  const form = new URL(place.noteIssue ? String(place.noteIssue) : "new", issueBase);
+  if (!place.noteIssue) {
+    form.searchParams.set("template", "place-note.yml");
+    form.searchParams.set("title", `[맛집지도] ${place.name}`);
+    const sharedName = places.some(other => other.id !== place.id && other.name === place.name);
+    form.searchParams.set("place", sharedName ? place.id : place.name);
+  }
+  write.href = form.href;
+  content.append(write);
   const actions = element("div", "place-actions");
   if (place.naverUrl) {
     const link = element("a", "naver-link", "네이버 지도 ↗");
@@ -156,7 +177,7 @@ function selectPlace(place, fromKeyboard = false) {
     for (const review of linkedReviews) actions.append(makeReviewLink(review, place.name));
   }
   if (actions.childElementCount) content.append(actions);
-  if (!linkedReviews.length) content.append(element("p", "review-empty", "아직 연결된 리뷰가 없습니다."));
+  if (!linkedReviews.length && !place.summary && !place.photo) content.append(element("p", "review-empty", "아직 연결된 리뷰가 없습니다."));
   detail.hidden = false;
   updateSelection();
   updateVisiblePlaces();
