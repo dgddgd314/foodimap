@@ -65,6 +65,11 @@ window.FoodimapNaverMap = (() => {
     window.navermap_authFailure = () => onIssue("네이버 지도 인증에 실패했습니다. Client ID와 등록 도메인을 확인해주세요.");
     return {
       getZoom: () => map.getZoom(),
+      // 새 식당 등록 폼에 넣을 현재 지도 중심 좌표를 읽습니다.
+      getCenter() {
+        const center = map.getCenter();
+        return [center.lat(), center.lng()];
+      },
       // 직접 누른 프리셋은 이동 효과를 실행하고 초기 배치·리사이즈는 즉시 반영합니다.
       applyView(view, { animated = false } = {}) {
         cancelPresetMove();
