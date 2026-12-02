@@ -187,5 +187,59 @@
       "matchedAddress": "서울특별시 노원구 상계로 51 노원프라자빌딩",
       "resolvedAt": "2026-11-13T16:19:09.719Z"
     }
+  },
+  {
+    "id": "naver-1353004075",
+    "naverPlaceId": "1353004075",
+    "naverUrl": "https://map.naver.com/p/entry/place/1353004075",
+    "name": "짬뽕선수",
+    "address": "서울 성북구 동소문로20가길 2",
+    "addressDetail": "2층",
+    "area": "서울 성신여대입구",
+    "score": 3,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "맛은 있지만 세심한 서비스와 면 양이 아쉬운 곳",
+        "reviewDate": "",
+        "reviewImage": "./assets/photos/1353004075-fc04ba8c-6119-41b9-885b-5d36bfc2a0b7.png"
+      }
+    ],
+    "lat": 37.5920976,
+    "lng": 127.0167676,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 성북구 동소문로20가길 2",
+      "resolvedAt": "2026-12-01T05:33:03.126Z"
+    }
+  },
+  {
+    "id": "naver-1451989342",
+    "naverPlaceId": "1451989342",
+    "naverUrl": "https://map.naver.com/p/entry/place/1451989342",
+    "name": "칸나칼국수 강남역본점",
+    "address": "서울 강남구 역삼동 831-29",
+    "addressDetail": "1층",
+    "area": "서울 강남",
+    "score": 4,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 4,
+        "reviewUrl": null,
+        "reviewTitle": "칼국수의 감칠맛과 닭의 단백질을 모두 챙긴 알찬 점심 한 끼",
+        "reviewDate": "",
+        "reviewImage": "./assets/photos/1451989342-47485e8c-b1b5-404b-bb06-1ced53a1b813.png"
+      }
+    ],
+    "lat": 37.4947551,
+    "lng": 127.0307709,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 강남구 역삼로3길 17-4 에레프",
+      "resolvedAt": "2026-11-24T12:45:09.885Z"
+    }
   }
 ]
