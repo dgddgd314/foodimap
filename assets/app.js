@@ -29,6 +29,13 @@ function reviewUrl(value, baseUrl) {
   } catch { return null; }
 }
 
+// 저장된 날짜를 우선하고, 날짜가 빠진 첫 한줄평에는 최초 등록 시각의 한국 날짜를 사용합니다.
+function getReviewDate(value, firstRegisteredAt) {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))) return value;
+  const timestamp = Date.parse(firstRegisteredAt);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }) : "";
+}
+
 // 식당 필수 정보와 각 방문 리뷰를 검증하며 기존 단일 리뷰도 배열로 읽습니다.
 function validatePlaces(data) {
   if (!Array.isArray(data)) throw new Error("음식점 데이터는 배열이어야 합니다.");
@@ -45,15 +52,14 @@ function validatePlaces(data) {
     if (!Array.isArray(entries) || !entries.length) {
       throw new Error(`${index + 1}번째 음식점의 리뷰 목록을 확인해주세요.`);
     }
-    const reviews = entries.map(review => {
+    const reviews = entries.map((review, reviewIndex) => {
       if (!review || !Number.isFinite(review.score) || review.score < 0 || review.score > 5
         || (review.reviewUrl != null && review.reviewUrl !== "" && !reviewUrl(review.reviewUrl))) {
         throw new Error(`${index + 1}번째 음식점의 리뷰 점수 또는 주소를 확인해주세요.`);
       }
       return { ...review, reviewUrl: reviewUrl(review.reviewUrl),
         reviewTitle: typeof review.reviewTitle === "string" ? review.reviewTitle.trim() : "",
-        reviewDate: typeof review.reviewDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(review.reviewDate)
-          && Number.isFinite(Date.parse(review.reviewDate)) ? review.reviewDate : "",
+        reviewDate: getReviewDate(review.reviewDate, !review.reviewUrl && reviewIndex === 0 ? place.geocoding?.resolvedAt : undefined),
         reviewImage: reviewUrl(review.reviewImage, document.baseURI) };
     });
     ids.add(place.id);
@@ -75,7 +81,7 @@ function scoreColor(score) {
   return `rgb(${stops[index].map((value, i) => Math.round(value + (stops[index + 1][i] - value) * fraction)).join(",")})`;
 }
 
-// 사진 위에는 방문 점수, 사진 아래에는 제목과 날짜를 배치합니다.
+// 사진 아래 날짜 줄의 오른쪽에 블로그로 이동하는 표시를 추가합니다.
 function makeReviewCard(review, placeName, { showScore, showTitle = true }) {
   const title = review.reviewTitle || (review.reviewUrl ? `${placeName} 리뷰` : "");
   const dateText = review.reviewDate.replaceAll("-", ".");
@@ -84,7 +90,7 @@ function makeReviewCard(review, placeName, { showScore, showTitle = true }) {
     card.href = review.reviewUrl;
     card.target = "_blank";
     card.rel = "noopener noreferrer";
-    card.setAttribute("aria-label", `${title}, ${review.score.toFixed(1)}점${dateText ? `, ${dateText} 게시` : ""} (새 탭)`);
+    card.setAttribute("aria-label", `${title}, ${review.score.toFixed(1)}점${dateText ? `, ${dateText} 게시` : ""}, 블로그 보기 (새 탭)`);
   }
   if (review.reviewImage) {
     const image = element("img", "review-image");
@@ -92,10 +98,7 @@ function makeReviewCard(review, placeName, { showScore, showTitle = true }) {
     image.width = 216;
     image.height = 216;
     image.decoding = "async";
-    image.addEventListener("error", () => {
-      image.remove();
-      if (!card.childElementCount) card.remove();
-    }, { once: true });
+    image.addEventListener("error", () => image.remove(), { once: true });
     image.src = review.reviewImage;
     card.append(image);
   }
@@ -105,12 +108,13 @@ function makeReviewCard(review, placeName, { showScore, showTitle = true }) {
     const score = element("span", "review-score", `${review.score.toFixed(1)}점`);
     (review.reviewImage ? card : text).append(score);
   }
-  if (review.reviewDate) {
-    const date = element("time", "review-date", dateText);
-    date.dateTime = review.reviewDate;
-    text.append(date);
-  }
-  if (text.childElementCount) card.append(text);
+  const footer = element("span", "review-footer");
+  const date = element(review.reviewDate ? "time" : "span", "review-date", dateText || "날짜 미기록");
+  if (review.reviewDate) date.dateTime = review.reviewDate;
+  footer.append(date);
+  if (review.reviewUrl) footer.append(element("span", "review-blog", "블로그 보기 ↗"));
+  text.append(footer);
+  card.append(text);
   return card;
 }
 
@@ -142,7 +146,7 @@ function selectPlace(place, fromKeyboard = false) {
   titleRow.append(identity, score);
   content.append(titleRow);
   if (place.address) content.append(element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" ")));
-  const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage).toReversed();
+  const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage || review.reviewDate).toReversed();
   const featuredNote = visibleReviews.find(review => !review.reviewUrl && review.reviewTitle);
   const showScore = place.reviews.length > 1;
   if (place.summary && place.summary.trim() !== featuredNote?.reviewTitle) {

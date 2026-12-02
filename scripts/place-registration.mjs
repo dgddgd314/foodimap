@@ -132,7 +132,7 @@ export async function geocode(address, { clientId, clientSecret, fetchImpl = fet
   return results;
 }
 
-// 등록을 잠근 뒤 로컬 사진을 복사하고 리뷰·평점을 저장하며 실패하면 이번 복사본을 지웁니다.
+// 로컬 사진·리뷰·평점을 저장하며 날짜를 생략한 한줄평에는 한국 기준 등록일을 기록합니다.
 export async function savePlace(file, draft, location) {
   const lockPath = `${file}.lock`;
   let lock;
@@ -148,6 +148,10 @@ export async function savePlace(file, draft, location) {
     const previous = findPlace(existing, draft.naverUrl);
     const place = validateDraft({ name: previous?.name, address: previous?.address, ...draft });
     const review = reviewEntry(place);
+    const registeredAt = new Date();
+    if (!review.reviewUrl && !review.reviewDate) {
+      review.reviewDate = registeredAt.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+    }
     let record;
     if (previous) {
       const reviews = previous.reviews ?? [reviewEntry(previous)];
@@ -166,7 +170,7 @@ export async function savePlace(file, draft, location) {
         throw new Error("확인된 주소와 좌표가 필요합니다.");
       }
       record = { ...place, reviews: [review], lat: location.lat, lng: location.lng,
-        geocoding: { provider: "naver", matchedAddress: location.address, resolvedAt: new Date().toISOString() } };
+        geocoding: { provider: "naver", matchedAddress: location.address, resolvedAt: registeredAt.toISOString() } };
       existing.push(record);
     }
     // 리뷰는 배열에만 저장하고 기존 단일 리뷰 필드는 첫 추가 시 옮깁니다.

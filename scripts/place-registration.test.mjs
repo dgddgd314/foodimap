@@ -140,6 +140,8 @@ test("새 식당은 확인한 좌표와 첫 평점 100%를 저장하고 다른 �
   assert.equal(record.score, 3.75);
   assert.equal(record.reviews[0].score, 3.75);
   assert.equal(record.geocoding.provider, "naver");
+  const registeredDate = new Date(record.geocoding.resolvedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  assert.equal(record.reviews[0].reviewDate, registeredDate);
   assert.equal(content.includes(auth.clientSecret), false);
   assert.deepEqual(await readdir(path.dirname(file)), ["places.json"]);
 });
@@ -148,6 +150,7 @@ test("같은 장소의 리뷰를 추가하면 평점만 절반씩 반영하고 �
   const file = await fixture(t);
   const first = await savePlace(file, { ...draft, score: 4, summary: "식당에 대한 메모", reviewUrl: "https://example.com/first" }, location);
   assert.equal(first.summary, "식당에 대한 메모");
+  assert.equal(first.reviews[0].reviewDate, "");
   assert.equal(Object.hasOwn(first.reviews[0], "summary"), false);
   const second = await savePlace(file, {
     naverUrl: "https://m.place.naver.com/restaurant/1865441465/home", score: 0,

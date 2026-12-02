@@ -58,7 +58,9 @@ test("최신 한줄평을 주소 아래에 표시하고 사진마다 해당 방�
   assert.equal(detail[2].textContent, "둘째 한줄평");
   const cards = detail[3].children.find(child => child.className === "review-list").children;
   assert.deepEqual(cards.map(card => card.children[1].textContent), ["0.0점", "4.5점"]);
-  assert.equal(cards[0].children.length, 2);
+  const latestFooter = cards[0].children[2].children[0];
+  assert.equal(latestFooter.className, "review-footer");
+  assert.deepEqual(latestFooter.children.map(child => child.textContent), ["날짜 미기록"]);
   assert.equal(cards[1].children[2].children[0].textContent, "첫 한줄평");
   assert.equal(cards[1].children[0].src, "https://example.com/foodimap/assets/photos/meal.jpg");
   assert.ok(!detail.some(child => child.className === "review-empty" || child.tagName === "a"));
@@ -67,7 +69,7 @@ test("최신 한줄평을 주소 아래에 표시하고 사진마다 해당 방�
 test("단일 한줄평은 상단 점수만 쓰고 사진 없는 기록에는 빈 사진 영역을 만들지 않는다", () => {
   const { context, elements } = app();
   for (const reviewImage of ["./assets/photos/meal.jpg", ""]) {
-    const review = { score: 3.5, reviewTitle: "담백하다", reviewImage };
+    const review = { score: 3.5, reviewTitle: "담백하다", reviewImage, reviewDate: "2026-11-14" };
     context.selectPlace(context.validatePlaces([{ ...place, naverUrl: "https://map.naver.com", reviews: [review] }])[0]);
     const children = elements.get("#detail-content").children;
     assert.match(children[0].children[1].attributes["aria-label"], /총점 3.5점/);
@@ -76,12 +78,31 @@ test("단일 한줄평은 상단 점수만 쓰고 사진 없는 기록에는 빈
     if (reviewImage) {
       assert.equal(children[1].textContent, "담백하다");
       const card = actions.children[1].children[0];
-      assert.deepEqual(card.children.map(child => child.className), ["review-image"]);
+      assert.deepEqual(card.children.map(child => child.className), ["review-image", "review-text"]);
+      assert.deepEqual(card.children[1].children[0].children.map(child => child.textContent), ["2026.11.14"]);
     } else {
-      assert.deepEqual(children[1].children[0].children.map(child => child.textContent), ["담백하다"]);
+      const [title, footer] = children[1].children[0].children;
+      assert.equal(title.textContent, "담백하다");
+      assert.deepEqual(footer.children.map(child => child.textContent), ["2026.11.14"]);
       assert.equal(actions.children.length, 1);
     }
   }
+});
+
+test("등록 시각은 날짜 없는 첫 한줄평에만 사용하고 한국 자정과 재방문을 구분한다", () => {
+  const { context, elements } = app();
+  const draft = { ...place, summary: "식당 메모", geocoding: { resolvedAt: "2026-11-13T16:19:09.719Z" } };
+  const entries = [{ score: 3 }, { score: 4, reviewTitle: "두 번째 기록" }];
+  const normalized = context.validatePlaces([{ ...draft, reviews: entries }])[0];
+  assert.equal(normalized.reviews[0].reviewDate, "2026-11-14");
+  assert.equal(normalized.reviews[1].reviewDate, "");
+  context.selectPlace(context.validatePlaces([{ ...draft, reviews: [entries[0]] }])[0]);
+  const gallery = elements.get("#detail-content").children.at(-1).children[0];
+  const date = gallery.children[0].children[0].children[0].children[0];
+  assert.equal(date.tagName, "time");
+  assert.equal(date.dateTime, "2026-11-14");
+  const blog = { ...entries[0], reviewUrl: "https://example.com/review" };
+  assert.equal(context.validatePlaces([{ ...draft, reviews: [blog] }])[0].reviews[0].reviewDate, "");
 });
 
 test("점수 색상은 0점 파랑·2점 초록·3.5점 노랑·5점 빨강과 중간값을 연결한다", () => {
@@ -118,6 +139,9 @@ test("팝업은 모든 리뷰 링크를 최근 등록 순으로 표시하고 개
   assert.deepEqual(links.map(link => link.href), [entries[2].reviewUrl, entries[0].reviewUrl]);
   assert.match(links[0].attributes["aria-label"], /식당 리뷰, 5.0점/);
   assert.match(links[1].attributes["aria-label"], /첫 리뷰, 4.0점/);
+  const footer = links[0].children.at(-1).children.at(-1);
+  assert.equal(footer.className, "review-footer");
+  assert.deepEqual(footer.children.map(child => child.textContent), ["2026.11.01", "블로그 보기 ↗"]);
   const titleRow = content.children[0];
   assert.match(titleRow.children[1].attributes["aria-label"], /총점 3.5점/);
   assert.equal(validated.reviews[0].reviewUrl, entries[0].reviewUrl);
