@@ -24,8 +24,8 @@ function node(tagName) {
   };
 }
 
-// 앱 초기화와 지도 배치만 제외하고 실제 검증·색상·팝업 함수를 실행합니다.
-function app() {
+// 지정한 화면 모드에서 앱의 데이터 검증과 식당 상세 렌더링을 실행합니다.
+function app(compact = false) {
   const elements = new Map();
   const document = {
     baseURI: "https://example.com/foodimap/",
@@ -38,13 +38,36 @@ function app() {
     createElementNS: (_namespace, tag) => node(tag),
     createTextNode: text => ({ textContent: text }),
   };
-  const context = vm.createContext({ document, URL });
+  const window = { matchMedia: () => ({ matches: compact }) };
+  const context = vm.createContext({ document, URL, window });
   vm.runInContext(source.replace(/\ninit\(\);\s*$/, ""), context);
   vm.runInContext("updateVisiblePlaces = () => {};", context);
   return { context, elements };
 }
 
 const place = { id: "place", name: "식당", lat: 37.5, lng: 127, score: 3.5 };
+
+test("모바일은 주소에 지도 링크를 붙이고 이전 기록을 접은 채 최신 리뷰를 보여준다", () => {
+  const { context, elements } = app(true);
+  const naverUrl = "https://map.naver.com/p/entry/place/123";
+  const reviews = [
+    { score: 4, reviewTitle: "이전 한줄평" },
+    { score: 3, reviewUrl: "https://example.com/latest", reviewTitle: "새 블로그 글" },
+  ];
+  context.selectPlace(context.validatePlaces([{ ...place, address: "서울", naverUrl, reviews }])[0]);
+  const children = elements.get("#detail-content").children;
+  const address = children.find(child => child.className === "place-address");
+  assert.equal(address.children[0].textContent, "지도 ↗");
+  assert.equal(address.children[0].href, naverUrl);
+  const [latest, history] = children.at(-1).children;
+  assert.equal(latest.children.length, 1);
+  assert.equal(latest.children[0].href, reviews[1].reviewUrl);
+  assert.equal(history.tagName, "details");
+  assert.ok(!history.open);
+  assert.equal(history.children[0].textContent, "이전 리뷰 1개 보기");
+  assert.equal(history.children[1].children[0].children[0].children[0].textContent, "이전 한줄평");
+  assert.ok(!children.some(child => child.className === "place-summary"));
+});
 
 test("최신 한줄평을 주소 아래에 표시하고 사진마다 해당 방문 점수를 연결한다", () => {
   const { context, elements } = app();

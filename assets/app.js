@@ -7,6 +7,7 @@ const VIEWS = {
 const detail = document.querySelector("#place-detail");
 const content = document.querySelector("#detail-content");
 const status = document.querySelector("#map-message");
+const compactDetail = window.matchMedia("(max-width: 600px), (pointer: coarse) and (max-height: 500px)");
 const markers = new Map();
 let map;
 let places = [];
@@ -129,9 +130,43 @@ function scoreMarker(score, className = "") {
   return svg;
 }
 
-// 최근 한줄평은 주소 아래에, 사진과 블로그 리뷰는 지도 버튼 아래에 표시합니다.
+// 같은 네이버 장소를 모바일에서는 주소 옆 링크로, 데스크톱에서는 로고 버튼으로 엽니다.
+function makeNaverLink(place, compact) {
+  const link = compact ? element("a", "naver-inline", "지도 ↗") : element("a", "naver-link", "네이버 지도 ↗");
+  link.href = place.naverUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.setAttribute("aria-label", `${place.name} 네이버 지도에서 보기 (새 탭)`);
+  if (!compact) {
+    const logo = element("img", "naver-logo");
+    logo.src = "./assets/naver-logo-white.svg";
+    logo.alt = "";
+    logo.width = 48;
+    logo.height = 9;
+    link.prepend(logo);
+  }
+  return link;
+}
+
+// 모바일에서 이전 리뷰를 필요할 때 펼쳐 최신순으로 읽을 수 있게 합니다.
+function makeReviewHistory(reviews, placeName) {
+  const history = element("details", "review-history");
+  const label = `이전 리뷰 ${reviews.length}개`;
+  const toggle = element("summary", "", `${label} 보기`);
+  const list = element("div", "review-list");
+  for (const review of reviews) list.append(makeReviewCard(review, placeName, { showScore: true }));
+  history.append(toggle, list);
+  history.addEventListener("toggle", () => {
+    toggle.textContent = history.open ? `${label} 접기` : `${label} 보기`;
+    updateVisiblePlaces();
+  });
+  return history;
+}
+
+// 선택한 식당을 표시하고 모바일에서는 최신 리뷰 한 건부터 보여줍니다.
 function selectPlace(place, fromKeyboard = false) {
   selectedId = place.id;
+  const compact = compactDetail.matches;
   content.replaceChildren();
   const heading = element("h1", "place-name", place.name);
   heading.id = "place-name";
@@ -145,9 +180,17 @@ function selectPlace(place, fromKeyboard = false) {
   identity.append(heading);
   titleRow.append(identity, score);
   content.append(titleRow);
-  if (place.address) content.append(element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" ")));
+  const actions = element("div", "place-actions");
+  const address = element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" "));
+  if (place.naverUrl) {
+    const link = makeNaverLink(place, compact);
+    if (compact) address.append(link);
+    else actions.append(link);
+  }
+  if (address.textContent || address.childElementCount) content.append(address);
   const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage || review.reviewDate).toReversed();
-  const featuredNote = visibleReviews.find(review => !review.reviewUrl && review.reviewTitle);
+  const initialReviews = compact ? visibleReviews.slice(0, 1) : visibleReviews;
+  const featuredNote = initialReviews.find(review => !review.reviewUrl && review.reviewTitle);
   const showScore = place.reviews.length > 1;
   if (place.summary && place.summary.trim() !== featuredNote?.reviewTitle) {
     content.append(element("p", "place-summary", place.summary));
@@ -156,30 +199,17 @@ function selectPlace(place, fromKeyboard = false) {
     if (featuredNote.reviewImage) content.append(element("p", "place-summary", featuredNote.reviewTitle));
     else content.append(makeReviewCard(featuredNote, place.name, { showScore }));
   }
-  const actions = element("div", "place-actions");
-  if (place.naverUrl) {
-    const link = element("a", "naver-link", "네이버 지도 ↗");
-    const logo = element("img", "naver-logo");
-    logo.src = "./assets/naver-logo-white.svg";
-    logo.alt = "";
-    logo.width = 48;
-    logo.height = 9;
-    link.prepend(logo);
-    link.href = place.naverUrl;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", `${place.name} 네이버 지도에서 보기 (새 탭)`);
-    actions.append(link);
-  }
   const gallery = element("div", "review-list");
-  for (const review of visibleReviews) {
+  for (const review of initialReviews) {
     if (review === featuredNote && !review.reviewImage) continue;
     gallery.append(makeReviewCard(review, place.name, { showScore, showTitle: review !== featuredNote }));
   }
   if (gallery.childElementCount) actions.append(gallery);
+  if (compact && visibleReviews.length > 1) actions.append(makeReviewHistory(visibleReviews.slice(1), place.name));
   if (actions.childElementCount) content.append(actions);
   if (!visibleReviews.length && !place.summary) content.append(element("p", "review-empty", "아직 등록된 리뷰가 없습니다."));
   detail.hidden = false;
+  detail.scrollTop = 0;
   updateSelection();
   updateVisiblePlaces();
   if (fromKeyboard) heading.focus({ preventScroll: true });
@@ -303,7 +333,7 @@ async function locate() {
   }
 }
 
-// 블로그 로고 링크를 설정하고 식당 데이터·지도·키보드·지역 선택 동작을 연결합니다.
+// 지도와 컨트롤을 초기화하고 화면 폭이 바뀌면 열린 식당의 배치도 갱신합니다.
 async function init() {
   const config = window.FOODIMAP_CONFIG || {};
   if (reviewUrl(config.blogUrl)) {
@@ -342,6 +372,10 @@ async function init() {
       button.addEventListener("click", () => { clearPreset(); map.zoom(index === 0 ? 1 : -1); });
     });
     document.addEventListener("keydown", event => { if (event.key === "Escape" && !detail.hidden) closeDetail(true); });
+    compactDetail.addEventListener("change", () => {
+      const selected = places.find(place => place.id === selectedId);
+      if (selected) selectPlace(selected, detail.contains(document.activeElement));
+    });
     new ResizeObserver(() => {
       map.resize();
       if (activeView) map.applyView(VIEWS[activeView]);

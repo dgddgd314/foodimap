@@ -63,7 +63,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .naver-link + .review-list { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; }
 .review-link, .review-note { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: #303a33; }
 .review-link { border-radius: 9px; text-decoration: none; }
-.review-link:has(.review-image), .review-note:has(.review-image) { width: min(100%, 216px); justify-self: center; }
+.review-link:has(.review-image), .review-note:has(.review-image) { width: min(100%, var(--review-photo-size, 216px)); justify-self: center; }
 #detail-content > .review-note { margin-top: 14px; }
 .review-note .review-title { color: #47524b; font-weight: 500; line-height: 1.65; word-break: keep-all; }
 .review-link:hover .review-title { text-decoration: underline; text-underline-offset: 3px; }
@@ -100,6 +100,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .map-message { position: absolute; z-index: 700; bottom: 80px; left: 16px; max-width: min(440px, calc(100% - 88px)); padding: 14px 16px; border-radius: 12px; font-size: 12px; color: #657063; line-height: 1.7; }
 .map-message button { padding: 5px 8px; margin-left: 8px; border: 1px solid #e0e5dc; background: #fff; color: #53624f; border-radius: 6px; font-size: 11px; }
 .noscript { position: fixed; top: 80px; left: 16px; background: white; padding: 20px; z-index: 1000; }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .place-detail { --review-photo-size: clamp(160px, calc(44dvh - 112px), 216px); overscroll-behavior: contain; }
+  .place-actions { margin-top: 12px; }
+  .naver-inline { display: inline-flex; align-items: center; min-height: 24px; min-width: 44px; margin-inline-start: 6px; color: #03c75a; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .review-history { border-top: 1px solid var(--border); font-size: 12px; color: #47524b; }
+  .review-list + .review-history { margin-top: 10px; }
+  .review-history > summary { width: fit-content; padding: 9px 4px; font-weight: 600; cursor: pointer; }
+  .review-history > summary:focus-visible { outline: 2px solid #263f35; outline-offset: 1px; }
+  .review-history > .review-list { margin-top: 5px; }
+}
 @media (max-width: 600px) {
   .map-navigation { top: 12px; left: 12px; max-width: calc(100% - 24px); }
   .site-brand { padding: 10px 12px; font-size: 1.375rem; }
@@ -107,7 +117,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
   .presets button { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; font-size: 11px; }
   .location-control { bottom: 146px; right: 12px; }
   .zoom-controls { bottom: 46px; right: 12px; }
-  .place-detail { top: auto; bottom: 78px; left: 12px; right: 12px; width: auto; max-height: min(60%, 340px); padding: 16px 20px 20px; border-radius: 18px; }
+  .place-detail { top: auto; bottom: 78px; left: 12px; right: 12px; width: auto; max-height: min(60%, 340px); padding: 14px 16px 16px; border-radius: 18px; }
   .place-detail:has(.review-image) { max-height: min(72%, 530px); }
   .place-name { font-size: 19px; }
   .place-title-row { gap: 10px; }
@@ -117,6 +127,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
   .map-meta { left: 12px; bottom: 30px; gap: 5px; }
   .score-legend { font-size: 9px; gap: 5px; height: 26px; padding: 0 9px; }
   .legend-gradient { width: 40px; }
+}
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  .place-detail { --review-photo-size: clamp(112px, 32dvh, 160px); inset: 8px 12px auto auto; width: min(48%, 400px); max-height: calc(100% - 16px); padding: 12px 16px; }
+  .map-shell:has(.place-detail:not([hidden])) :is(.zoom-controls, .location-control) { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .food-marker svg, .location-control[aria-busy=true] svg { transition: none !important; animation: none !important; }
