@@ -46,20 +46,42 @@ function app() {
 
 const place = { id: "place", name: "식당", lat: 37.5, lng: 127, score: 3.5 };
 
-test("블로그 없는 한줄평·사진·개별 평점을 같은 카드에 최신순으로 표시한다", () => {
+test("최신 한줄평을 주소 아래에 표시하고 사진마다 해당 방문 점수를 연결한다", () => {
   const { context, elements } = app();
   const reviews = [
     { score: 4.5, reviewTitle: "첫 한줄평", reviewImage: "./assets/photos/meal.jpg" },
-    { score: 0, reviewTitle: "둘째 한줄평" },
+    { score: 0, reviewTitle: "둘째 한줄평", reviewImage: "./assets/photos/next.jpg" },
   ];
-  context.selectPlace(context.validatePlaces([{ ...place, reviews }])[0]);
+  context.selectPlace(context.validatePlaces([{ ...place, address: "서울", reviews }])[0]);
   const detail = elements.get("#detail-content").children;
-  const cards = detail.find(child => child.className === "place-actions").children.filter(child => child.tagName === "article");
-  assert.deepEqual(cards.map(card => card.children.at(-1).children.map(text => text.textContent)), [
-    ["둘째 한줄평", "0.0점"], ["첫 한줄평", "4.5점"],
-  ]);
+  assert.equal(detail[1].className, "place-address");
+  assert.equal(detail[2].textContent, "둘째 한줄평");
+  const cards = detail[3].children.find(child => child.className === "review-list").children;
+  assert.deepEqual(cards.map(card => card.children[1].textContent), ["0.0점", "4.5점"]);
+  assert.equal(cards[0].children.length, 2);
+  assert.equal(cards[1].children[2].children[0].textContent, "첫 한줄평");
   assert.equal(cards[1].children[0].src, "https://example.com/foodimap/assets/photos/meal.jpg");
   assert.ok(!detail.some(child => child.className === "review-empty" || child.tagName === "a"));
+});
+
+test("단일 한줄평은 상단 점수만 쓰고 사진 없는 기록에는 빈 사진 영역을 만들지 않는다", () => {
+  const { context, elements } = app();
+  for (const reviewImage of ["./assets/photos/meal.jpg", ""]) {
+    const review = { score: 3.5, reviewTitle: "담백하다", reviewImage };
+    context.selectPlace(context.validatePlaces([{ ...place, naverUrl: "https://map.naver.com", reviews: [review] }])[0]);
+    const children = elements.get("#detail-content").children;
+    assert.match(children[0].children[1].attributes["aria-label"], /총점 3.5점/);
+    const actions = children.at(-1);
+    assert.equal(actions.children[0].className, "naver-link");
+    if (reviewImage) {
+      assert.equal(children[1].textContent, "담백하다");
+      const card = actions.children[1].children[0];
+      assert.deepEqual(card.children.map(child => child.className), ["review-image"]);
+    } else {
+      assert.deepEqual(children[1].children[0].children.map(child => child.textContent), ["담백하다"]);
+      assert.equal(actions.children.length, 1);
+    }
+  }
 });
 
 test("점수 색상은 0점 파랑·2점 초록·3.5점 노랑·5점 빨강과 중간값을 연결한다", () => {
@@ -92,7 +114,7 @@ test("팝업은 모든 리뷰 링크를 최근 등록 순으로 표시하고 개
   context.selectPlace(validated);
   const content = elements.get("#detail-content");
   const actions = content.children.find(child => child.className === "place-actions");
-  const links = actions.children.filter(child => child.tagName === "a");
+  const links = actions.children.find(child => child.className === "review-list").children;
   assert.deepEqual(links.map(link => link.href), [entries[2].reviewUrl, entries[0].reviewUrl]);
   assert.match(links[0].attributes["aria-label"], /식당 리뷰, 5.0점/);
   assert.match(links[1].attributes["aria-label"], /첫 리뷰, 4.0점/);

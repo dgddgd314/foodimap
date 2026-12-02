@@ -55,22 +55,26 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .place-score { display: flex; flex-shrink: 0; align-items: center; gap: 3px; color: #303a33; font-size: 26px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
 .score-marker { display: block; width: 38px; height: 38px; }
 .place-address { font-size: 12px; color: #8c928d; line-height: 1.7; margin: 3px 0 0; }
-.place-summary { font-size: 13px; color: #69736b; line-height: 1.75; word-break: keep-all; margin: 14px 0 0; }
+.place-summary { font-size: 13px; color: #69736b; line-height: 1.75; word-break: keep-all; text-wrap: balance; overflow-wrap: anywhere; margin: 14px 0 0; }
 .place-title-row + .place-summary { margin-top: 10px; }
 .place-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
-.place-actions a { display: flex; align-items: center; min-height: 40px; border-radius: 9px; text-decoration: none; font-size: 12px; font-weight: 600; }
-.review-divider { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
-.review-link { gap: 12px; color: #303a33; }
-:is(.review-link, .review-note) + :is(.review-link, .review-note) { margin-top: 16px; }
-.review-note { display: grid; gap: 8px; }
-.review-note .review-image { width: 100%; height: auto; max-height: 220px; object-fit: contain; }
-.review-link:hover { background: #f5f7f3; }
-.review-image { display: block; flex: 0 0 88px; width: 88px; height: 72px; object-fit: cover; border-radius: 8px; }
+.review-list { display: grid; gap: 18px; }
+.review-list:empty { display: none; }
+.naver-link + .review-list { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; }
+.review-link, .review-note { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: #303a33; }
+.review-link { border-radius: 9px; text-decoration: none; }
+.review-link:has(.review-image), .review-note:has(.review-image) { width: min(100%, 216px); justify-self: center; }
+#detail-content > .review-note { margin-top: 14px; }
+.review-note .review-title { color: #47524b; font-weight: 500; line-height: 1.65; word-break: keep-all; }
+.review-link:hover .review-title { text-decoration: underline; text-underline-offset: 3px; }
+.review-image { grid-area: 1 / 1; display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .review-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .review-title { font-size: 13px; font-weight: 650; line-height: 1.6; overflow-wrap: anywhere; }
+.review-link .review-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .review-score { font-size: 11px; color: #69736b; }
+.review-image + .review-score { grid-area: 1 / 1; place-self: start end; z-index: 1; margin: 8px; padding: 4px 8px; border-radius: 20px; background: #fff; box-shadow: 0 1px 4px #18291c26; font-weight: 700; color: #303a33; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .review-date { font-size: 11px; font-weight: 400; line-height: 1.5; color: #69736b; }
-.naver-link { justify-content: center; gap: 8px; color: #fff; background: #03c75a; }
+.naver-link { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 9px; text-decoration: none; font-size: 12px; font-weight: 600; color: #fff; background: #03c75a; }
 .naver-link:hover { background: #02b350; }
 .naver-logo { display: block; width: 48px; height: auto; }
 .review-empty { color: #9ba19a; font-size: 11px; border-top: 1px solid #eef0eb; padding-top: 13px; margin: 17px 0 0; line-height: 1.6; }
@@ -101,6 +105,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
   .location-control { bottom: 146px; right: 12px; }
   .zoom-controls { bottom: 46px; right: 12px; }
   .place-detail { top: auto; bottom: 78px; left: 12px; right: 12px; width: auto; max-height: min(60%, 340px); padding: 16px 20px 20px; border-radius: 18px; }
+  .place-detail:has(.review-image) { max-height: min(72%, 530px); }
   .place-name { font-size: 19px; }
   .place-title-row { gap: 10px; }
   .place-summary { margin-top: 12px; font-size: 12px; }

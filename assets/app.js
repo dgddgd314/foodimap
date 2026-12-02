@@ -75,8 +75,8 @@ function scoreColor(score) {
   return `rgb(${stops[index].map((value, i) => Math.round(value + (stops[index + 1][i] - value) * fraction)).join(",")})`;
 }
 
-// 블로그 글은 링크로, 한줄평은 사진과 해당 평점을 담은 읽기 전용 카드로 표시합니다.
-function makeReviewCard(review, placeName) {
+// 사진 위에는 방문 점수, 사진 아래에는 제목과 날짜를 배치합니다.
+function makeReviewCard(review, placeName, { showScore, showTitle = true }) {
   const title = review.reviewTitle || (review.reviewUrl ? `${placeName} 리뷰` : "");
   const dateText = review.reviewDate.replaceAll("-", ".");
   const card = review.reviewUrl ? element("a", "review-link") : element("article", "review-note");
@@ -88,23 +88,29 @@ function makeReviewCard(review, placeName) {
   }
   if (review.reviewImage) {
     const image = element("img", "review-image");
-    image.src = review.reviewImage;
     image.alt = review.reviewUrl ? "" : `${placeName} 사진`;
-    image.width = 88;
-    image.height = 72;
+    image.width = 216;
+    image.height = 216;
     image.decoding = "async";
-    image.addEventListener("error", () => image.remove(), { once: true });
+    image.addEventListener("error", () => {
+      image.remove();
+      if (!card.childElementCount) card.remove();
+    }, { once: true });
+    image.src = review.reviewImage;
     card.append(image);
   }
   const text = element("span", "review-text");
-  if (title) text.append(element("span", "review-title", title));
-  text.append(element("span", "review-score", `${review.score.toFixed(1)}점`));
+  if (showTitle && title) text.append(element("span", "review-title", title));
+  if (showScore) {
+    const score = element("span", "review-score", `${review.score.toFixed(1)}점`);
+    (review.reviewImage ? card : text).append(score);
+  }
   if (review.reviewDate) {
     const date = element("time", "review-date", dateText);
     date.dateTime = review.reviewDate;
     text.append(date);
   }
-  card.append(text);
+  if (text.childElementCount) card.append(text);
   return card;
 }
 
@@ -119,7 +125,7 @@ function scoreMarker(score, className = "") {
   return svg;
 }
 
-// 식당 정보와 누적 평점 아래에 한줄평과 블로그 리뷰를 최신순으로 보여줍니다.
+// 최근 한줄평은 주소 아래에, 사진과 블로그 리뷰는 지도 버튼 아래에 표시합니다.
 function selectPlace(place, fromKeyboard = false) {
   selectedId = place.id;
   content.replaceChildren();
@@ -136,7 +142,16 @@ function selectPlace(place, fromKeyboard = false) {
   titleRow.append(identity, score);
   content.append(titleRow);
   if (place.address) content.append(element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" ")));
-  if (place.summary) content.append(element("p", "place-summary", place.summary));
+  const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage).toReversed();
+  const featuredNote = visibleReviews.find(review => !review.reviewUrl && review.reviewTitle);
+  const showScore = place.reviews.length > 1;
+  if (place.summary && place.summary.trim() !== featuredNote?.reviewTitle) {
+    content.append(element("p", "place-summary", place.summary));
+  }
+  if (featuredNote) {
+    if (featuredNote.reviewImage) content.append(element("p", "place-summary", featuredNote.reviewTitle));
+    else content.append(makeReviewCard(featuredNote, place.name, { showScore }));
+  }
   const actions = element("div", "place-actions");
   if (place.naverUrl) {
     const link = element("a", "naver-link", "네이버 지도 ↗");
@@ -152,11 +167,12 @@ function selectPlace(place, fromKeyboard = false) {
     link.setAttribute("aria-label", `${place.name} 네이버 지도에서 보기 (새 탭)`);
     actions.append(link);
   }
-  const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage).toReversed();
-  if (visibleReviews.length) {
-    actions.append(element("hr", "review-divider"));
-    for (const review of visibleReviews) actions.append(makeReviewCard(review, place.name));
+  const gallery = element("div", "review-list");
+  for (const review of visibleReviews) {
+    if (review === featuredNote && !review.reviewImage) continue;
+    gallery.append(makeReviewCard(review, place.name, { showScore, showTitle: review !== featuredNote }));
   }
+  if (gallery.childElementCount) actions.append(gallery);
   if (actions.childElementCount) content.append(actions);
   if (!visibleReviews.length && !place.summary) content.append(element("p", "review-empty", "아직 등록된 리뷰가 없습니다."));
   detail.hidden = false;
