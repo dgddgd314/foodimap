@@ -241,5 +241,32 @@
       "matchedAddress": "서울특별시 강남구 역삼로3길 17-4 에레프",
       "resolvedAt": "2026-11-24T12:45:09.885Z"
     }
+  },
+  {
+    "id": "naver-1477861012",
+    "naverPlaceId": "1477861012",
+    "naverUrl": "https://map.naver.com/p/entry/place/1477861012",
+    "name": "제주임당",
+    "address": "서울 관악구 관악로12길 5",
+    "addressDetail": "2층",
+    "area": "서울 서울대입구",
+    "score": 3,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "Pro Tip: 면 추가는 공짜니 양껏 추가하시고 절대 얼큰하게 드시지 마세요",
+        "reviewDate": "2026-12-04",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.4782557,
+    "lng": 126.9527774,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 관악로12길 5",
+      "resolvedAt": "2026-12-03T15:42:44.821Z"
+    }
   }
 ]
