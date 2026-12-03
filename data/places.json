@@ -268,5 +268,59 @@
       "matchedAddress": "서울특별시 관악구 관악로12길 5",
       "resolvedAt": "2026-12-03T15:42:44.821Z"
     }
+  },
+  {
+    "id": "naver-2088988648",
+    "naverPlaceId": "2088988648",
+    "naverUrl": "https://map.naver.com/p/entry/place/2088988648",
+    "name": "진담식 낙성대점",
+    "address": "서울 관악구 봉천로 594",
+    "addressDetail": "1층",
+    "area": "서울 낙성대",
+    "score": 4,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 4,
+        "reviewUrl": null,
+        "reviewTitle": "이 근처에 비슷한 퀄리티의 고기는 많지만, 가격이 제일 저렴한 곳",
+        "reviewDate": "2026-12-02",
+        "reviewImage": "./assets/photos/2088988648-864db3ac-e72f-4877-9d48-3004c9893cd7.png"
+      }
+    ],
+    "lat": 37.4762833,
+    "lng": 126.9631874,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 봉천로 594 덕성빌딩",
+      "resolvedAt": "2026-12-03T16:20:46.573Z"
+    }
+  },
+  {
+    "id": "naver-2021969916",
+    "naverPlaceId": "2021969916",
+    "naverUrl": "https://map.naver.com/p/entry/place/2021969916",
+    "name": "헤비스테이크 서울대입구역점",
+    "address": "서울 관악구 관악로 168",
+    "addressDetail": "1층 107호",
+    "area": "서울 서울대입구",
+    "score": 2,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 2,
+        "reviewUrl": null,
+        "reviewTitle": "가격이 무겁기 때문에 헤비 스테이크인걸까 그 돈을 내고 불편한 의자랑 좁은 테이블에 앉아야 할까",
+        "reviewDate": "2026-12-04",
+        "reviewImage": "./assets/photos/2021969916-4fc98c42-4b25-46b4-bb2c-ff45a044e70b.png"
+      }
+    ],
+    "lat": 37.4802159,
+    "lng": 126.9529847,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 관악로 168 대우디오슈페리움2단지",
+      "resolvedAt": "2026-12-03T16:29:05.554Z"
+    }
   }
 ]
