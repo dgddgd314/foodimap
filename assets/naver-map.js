@@ -65,6 +65,15 @@ window.FoodimapNaverMap = (() => {
     window.navermap_authFailure = () => onIssue("네이버 지도 인증에 실패했습니다. Client ID와 등록 도메인을 확인해주세요.");
     return {
       getZoom: () => map.getZoom(),
+      // 카드 바깥의 지정된 화면 위치에 식당이 오도록 지도 중심 좌표를 계산합니다.
+      centerForPlace(place, x, y) {
+        const projection = map.getProjection();
+        const point = projection.fromCoordToOffset(latLng([place.lat, place.lng]));
+        const center = projection.fromOffsetToCoord(new api.Point(
+          point.x + container.clientWidth / 2 - x, point.y + container.clientHeight / 2 - y));
+        return [center.lat(), center.lng()];
+      },
+      getCenter: () => [map.getCenter().lat(), map.getCenter().lng()],
       // 직접 누른 프리셋은 이동 효과를 실행하고 초기 배치·리사이즈는 즉시 반영합니다.
       applyView(view, { animated = false } = {}) {
         cancelPresetMove();
@@ -82,7 +91,7 @@ window.FoodimapNaverMap = (() => {
         const transition = { duration: 700, easing: "easeOutCubic" };
         if (view.bounds) {
           const bounds = new api.LatLngBounds(latLng(view.bounds[0]), latLng(view.bounds[1]));
-          const margin = { top: 65, right: 25, bottom: 65, left: 25 };
+          const margin = view.margin ?? { top: 65, right: 25, bottom: 65, left: 25 };
           if (animated) map.panToBounds(bounds, transition, margin);
           else map.fitBounds(bounds, margin);
         } else {

@@ -13,6 +13,7 @@ let map;
 let places = [];
 let selectedId = null;
 let activeView = "gwanak";
+let placeSearch;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -163,13 +164,16 @@ function makeReviewHistory(reviews, placeName) {
   return history;
 }
 
-// 선택한 식당을 표시하고 모바일에서는 최신 리뷰 한 건부터 보여줍니다.
-function selectPlace(place, fromKeyboard = false) {
-  selectedId = place.id;
+// 상세에 실제로 표시할 기록만 골라 카드와 미리 읽을 사진이 같은 리뷰를 참조하게 합니다.
+function hasReviewContent(review) {
+  return Boolean(review.reviewUrl || review.reviewTitle || review.reviewImage || review.reviewDate);
+}
+
+// 지도에서 연 카드와 스와이프로 들어오는 카드에 같은 식당 상세를 그립니다.
+function renderPlaceContent(place, target) {
   const compact = compactDetail.matches;
-  content.replaceChildren();
+  target.replaceChildren();
   const heading = element("h1", "place-name", place.name);
-  heading.id = "place-name";
   heading.tabIndex = -1;
   const score = element("div", "place-score");
   score.append(scoreMarker(place.score, "score-marker"), document.createTextNode(place.score.toFixed(1)));
@@ -179,7 +183,7 @@ function selectPlace(place, fromKeyboard = false) {
   if (place.area) identity.append(element("p", "place-area", place.area));
   identity.append(heading);
   titleRow.append(identity, score);
-  content.append(titleRow);
+  target.append(titleRow);
   const actions = element("div", "place-actions");
   const address = element("p", "place-address", [place.address, place.addressDetail].filter(Boolean).join(" "));
   if (place.naverUrl) {
@@ -187,17 +191,17 @@ function selectPlace(place, fromKeyboard = false) {
     if (compact) address.append(link);
     else actions.append(link);
   }
-  if (address.textContent || address.childElementCount) content.append(address);
-  const visibleReviews = place.reviews.filter(review => review.reviewUrl || review.reviewTitle || review.reviewImage || review.reviewDate).toReversed();
+  if (address.textContent || address.childElementCount) target.append(address);
+  const visibleReviews = place.reviews.filter(hasReviewContent).toReversed();
   const initialReviews = compact ? visibleReviews.slice(0, 1) : visibleReviews;
   const featuredNote = initialReviews.find(review => !review.reviewUrl && review.reviewTitle);
   const showScore = place.reviews.length > 1;
   if (place.summary && place.summary.trim() !== featuredNote?.reviewTitle) {
-    content.append(element("p", "place-summary", place.summary));
+    target.append(element("p", "place-summary", place.summary));
   }
   if (featuredNote) {
-    if (featuredNote.reviewImage) content.append(element("p", "place-summary", featuredNote.reviewTitle));
-    else content.append(makeReviewCard(featuredNote, place.name, { showScore }));
+    if (featuredNote.reviewImage) target.append(element("p", "place-summary", featuredNote.reviewTitle));
+    else target.append(makeReviewCard(featuredNote, place.name, { showScore }));
   }
   const gallery = element("div", "review-list");
   for (const review of initialReviews) {
@@ -206,10 +210,19 @@ function selectPlace(place, fromKeyboard = false) {
   }
   if (gallery.childElementCount) actions.append(gallery);
   if (compact && visibleReviews.length > 1) actions.append(makeReviewHistory(visibleReviews.slice(1), place.name));
-  if (actions.childElementCount) content.append(actions);
-  if (!visibleReviews.length && !place.summary) content.append(element("p", "review-empty", "아직 등록된 리뷰가 없습니다."));
+  if (actions.childElementCount) target.append(actions);
+  if (!visibleReviews.length && !place.summary) target.append(element("p", "review-empty", "아직 등록된 리뷰가 없습니다."));
+  return heading;
+}
+
+// 선택한 식당과 해당 마커를 활성화하고 검색 경로에서만 결과 탐색을 표시합니다.
+function selectPlace(place, fromKeyboard = false) {
+  selectedId = place.id;
+  const heading = renderPlaceContent(place, content);
+  heading.id = "place-name";
+  placeSearch?.decorate(content);
   detail.hidden = false;
-  detail.scrollTop = 0;
+  content.scrollTop = 0;
   updateSelection();
   updateVisiblePlaces();
   if (fromKeyboard) heading.focus({ preventScroll: true });
@@ -223,13 +236,20 @@ function updateSelection() {
   });
 }
 
-function closeDetail(restoreFocus = false) {
+// 식당 카드만 닫아 데스크톱 검색을 계속 사용할 수 있게 합니다.
+function hidePlaceDetail(restoreFocus = false) {
   const previous = markers.get(selectedId)?.button;
   selectedId = null;
   detail.hidden = true;
   updateSelection();
   if (map) updateVisiblePlaces();
   if (restoreFocus && previous && !previous.hidden) previous.focus({ preventScroll: true });
+}
+
+// 지도 자체를 탐색할 때는 검색 필터와 상세 카드를 함께 정리합니다.
+function closeDetail(restoreFocus = false) {
+  placeSearch?.dismiss();
+  hidePlaceDetail(restoreFocus);
 }
 
 // 클릭 영역을 유지한 지도 마커에 식당 이름과 선택 동작을 연결합니다.
@@ -249,6 +269,8 @@ function markerButton(place) {
   button.append(tooltip);
   button.addEventListener("click", event => {
     event.stopPropagation();
+    if (placeSearch?.selectVisibleResult(place)) return;
+    placeSearch?.dismiss();
     selectPlace(place, event.detail === 0);
   });
   button.addEventListener("pointerdown", event => event.stopPropagation());
@@ -260,7 +282,7 @@ function markerButton(place) {
 function updateVisiblePlaces() {
   const visiblePlaces = [];
   places.forEach(place => {
-    const visible = map.contains(place);
+    const visible = map.contains(place) && (!placeSearch || placeSearch.includes(place));
     markers.get(place.id).button.hidden = !visible;
     if (visible) visiblePlaces.push(place);
   });
@@ -357,8 +379,14 @@ async function init() {
       button.addEventListener("blur", () => marker.select(selectedId === place.id));
     });
     map.onMove(updateVisiblePlaces);
-    map.onDrag(() => { clearPreset(); closeDetail(); });
-    map.onClick(() => closeDetail());
+    map.onDrag(() => {
+      clearPreset();
+      if (!placeSearch?.keepsListOpen()) closeDetail();
+    });
+    map.onClick(() => {
+      if (!placeSearch?.keepsListOpen()) closeDetail();
+      else if (!detail.hidden) placeSearch.openList();
+    });
     const locateButton = document.querySelector("#locate");
     locateButton.disabled = false;
     locateButton.addEventListener("click", locate);
@@ -371,14 +399,19 @@ async function init() {
       button.disabled = false;
       button.addEventListener("click", () => { clearPreset(); map.zoom(index === 0 ? 1 : -1); });
     });
-    document.addEventListener("keydown", event => { if (event.key === "Escape" && !detail.hidden) closeDetail(true); });
+    placeSearch = createPlaceSearch();
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !placeSearch.escape() && !detail.hidden) closeDetail(true);
+    });
     compactDetail.addEventListener("change", () => {
+      placeSearch.cancelSwipe();
       const selected = places.find(place => place.id === selectedId);
       if (selected) selectPlace(selected, detail.contains(document.activeElement));
     });
     new ResizeObserver(() => {
       map.resize();
       if (activeView) map.applyView(VIEWS[activeView]);
+      placeSearch.resize();
       updateVisiblePlaces();
     }).observe(document.querySelector("#map"));
     updateVisiblePlaces();

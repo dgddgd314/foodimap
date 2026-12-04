@@ -8,10 +8,12 @@
     <title>맛집지도</title>
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
     <link rel="preload" href="./assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./assets/palette.css">
     <link rel="stylesheet" href="./assets/style.css">
     <script src="./assets/config.js" defer></script>
     <script src="./assets/map-controls.js" defer></script>
     <script src="./assets/naver-map.js" defer></script>
+    <script src="./assets/place-search.js" defer></script>
     <script src="./assets/app.js" defer></script>
   </head>
   <body>
@@ -25,6 +27,7 @@
           <button type="button" data-view="korea" aria-pressed="false" disabled>전국</button>
         </nav>
       </div>
+      <button class="search-toggle floating-control" id="search-toggle" type="button" aria-label="식당 검색" aria-expanded="false" aria-controls="search-panel" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
       <div id="map" aria-label="식당 위치 지도"></div>
       <button id="locate" class="location-control floating-control" type="button" aria-label="현재 위치로 이동" title="현재 위치로 이동" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
@@ -34,7 +37,12 @@
         <button id="zoom-out" type="button" aria-label="지도 축소" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       </div>
       <section class="place-detail floating-control" id="place-detail" aria-labelledby="place-name" hidden>
-        <div id="detail-content"></div>
+        <div id="detail-content" class="card-scroll"></div>
+      </section>
+      <section class="place-search floating-control" id="search-panel" aria-label="식당 검색" hidden>
+        <input id="place-query" type="search" placeholder="식당, 동네, 한줄평 검색" aria-label="식당, 동네, 한줄평 검색" autocomplete="off" enterkeyhint="search">
+        <p class="search-count" id="search-count" role="status"></p>
+        <div id="search-results" class="card-scroll"></div>
       </section>
       <div class="map-message floating-control" id="map-message" role="status" hidden></div>
       <div class="map-meta">
