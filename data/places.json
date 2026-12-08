@@ -273,7 +273,7 @@
     "id": "naver-2088988648",
     "naverPlaceId": "2088988648",
     "naverUrl": "https://map.naver.com/p/entry/place/2088988648",
-    "name": "진담식 낙성대점",
+    "name": "진담식당 낙성대점",
     "address": "서울 관악구 봉천로 594",
     "addressDetail": "1층",
     "area": "서울 낙성대",
@@ -321,6 +321,87 @@
       "provider": "naver",
       "matchedAddress": "서울특별시 관악구 관악로 168 대우디오슈페리움2단지",
       "resolvedAt": "2026-12-03T16:29:05.554Z"
+    }
+  },
+  {
+    "id": "naver-33359571",
+    "naverPlaceId": "33359571",
+    "naverUrl": "https://map.naver.com/p/entry/place/33359571",
+    "name": "요수정",
+    "address": "서울 마포구 대흥로 80-2",
+    "addressDetail": "2층",
+    "area": "서울 대흥동",
+    "score": 3.5,
+    "summary": "한 메뉴 빼고 좋았던 오마카세, 가격 대비 양이 상당하다",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": "https://insidecastle.tistory.com/86",
+        "reviewTitle": "",
+        "reviewDate": "2026-12-01",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.5471192,
+    "lng": 126.9415784,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 마포구 대흥로 80-2",
+      "resolvedAt": "2026-12-08T16:35:30.365Z"
+    }
+  },
+  {
+    "id": "naver-1912793684",
+    "naverPlaceId": "1912793684",
+    "naverUrl": "https://map.naver.com/p/entry/place/1912793684",
+    "name": "효뜨 강남점",
+    "address": "서울 강남구 강남대로 358",
+    "addressDetail": "2층 202호",
+    "area": "서울 강남",
+    "score": 4,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 4,
+        "reviewUrl": null,
+        "reviewTitle": "이국적인 쌀국수 맛을 좋아한다면 한 번 쯤은 꼭 와볼만한",
+        "reviewDate": "2026-12-09",
+        "reviewImage": "./assets/photos/1912793684-dff4b6ef-6d2c-4a21-8634-324d10c81a52.png"
+      }
+    ],
+    "lat": 37.4950692,
+    "lng": 127.0298087,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 강남구 강남대로 358 강남358타워",
+      "resolvedAt": "2026-12-08T16:39:14.128Z"
+    }
+  },
+  {
+    "id": "naver-1793904718",
+    "naverPlaceId": "1793904718",
+    "naverUrl": "https://map.naver.com/p/entry/place/1793904718",
+    "name": "파파이스 강남점",
+    "address": "서울 서초구 강남대로 341",
+    "addressDetail": "1층",
+    "area": "서울 강남",
+    "score": 3.5,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": null,
+        "reviewTitle": "번, 피클, 치킨, 마요네즈. (양만 빼면) 이게 진짜 미국식 치킨 샌드위치",
+        "reviewDate": "2026-12-09",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.4932705,
+    "lng": 127.0293874,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 서초구 강남대로 341 삼원빌딩",
+      "resolvedAt": "2026-12-08T16:41:37.265Z"
     }
   }
 ]
