@@ -88,7 +88,7 @@
     "address": "서울 관악구 신림로7나길 32",
     "addressDetail": "",
     "area": "서울 신림동",
-    "score": 2,
+    "score": 1.5,
     "summary": "로컬 국밥 치고는 가격이 비싸고 여러모로 아쉬운 곳",
     "lat": 37.4697665,
     "lng": 126.9398284,
@@ -99,7 +99,7 @@
     },
     "reviews": [
       {
-        "score": 2,
+        "score": 1.5,
         "reviewUrl": "https://insidecastle.tistory.com/83",
         "reviewTitle": "",
         "reviewDate": "",
@@ -365,7 +365,7 @@
         "score": 4,
         "reviewUrl": null,
         "reviewTitle": "이국적인 쌀국수 맛을 좋아한다면 한 번 쯤은 꼭 와볼만한",
-        "reviewDate": "2026-12-09",
+        "reviewDate": "2026-12-08",
         "reviewImage": "./assets/photos/1912793684-dff4b6ef-6d2c-4a21-8634-324d10c81a52.png"
       }
     ],
@@ -392,7 +392,7 @@
         "score": 3.5,
         "reviewUrl": null,
         "reviewTitle": "번, 피클, 치킨, 마요네즈. (양만 빼면) 이게 진짜 미국식 치킨 샌드위치",
-        "reviewDate": "2026-12-09",
+        "reviewDate": "2026-12-08",
         "reviewImage": ""
       }
     ],
@@ -402,6 +402,60 @@
       "provider": "naver",
       "matchedAddress": "서울특별시 서초구 강남대로 341 삼원빌딩",
       "resolvedAt": "2026-12-08T16:41:37.265Z"
+    }
+  },
+  {
+    "id": "naver-1078484851",
+    "naverPlaceId": "1078484851",
+    "naverUrl": "https://map.naver.com/p/entry/place/1078484851",
+    "name": "더 리버사이드 호텔 카와베 스키야키",
+    "address": "서울 서초구 강남대로107길 6",
+    "addressDetail": "로비층",
+    "area": "서울 신사",
+    "score": 2.5,
+    "summary": "애매한 무한리필은 무한리필이 아니느니만 못하다",
+    "reviews": [
+      {
+        "score": 2.5,
+        "reviewUrl": "https://insidecastle.tistory.com/87",
+        "reviewTitle": "",
+        "reviewDate": "2026-12-03",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.5185742,
+    "lng": 127.0181431,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 서초구 강남대로107길 6 더리버사이드호텔",
+      "resolvedAt": "2026-12-09T02:32:08.434Z"
+    }
+  },
+  {
+    "id": "naver-19862388",
+    "naverPlaceId": "19862388",
+    "naverUrl": "https://map.naver.com/p/entry/place/19862388",
+    "name": "은행골 본점신관",
+    "address": "서울 관악구 조원로 15",
+    "addressDetail": "",
+    "area": "서울 구로",
+    "score": 3,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "맛잘알만 느낄 수 있는 연어도로의 철학",
+        "reviewDate": "2026-12-07",
+        "reviewImage": "./assets/photos/19862388-cb3c0ae5-f1f3-4fb6-a54a-54d560d42827.png"
+      }
+    ],
+    "lat": 37.4836597,
+    "lng": 126.9040642,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 조원로 15",
+      "resolvedAt": "2026-12-09T02:35:59.167Z"
     }
   }
 ]
