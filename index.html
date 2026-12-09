@@ -13,6 +13,7 @@
     <script src="./assets/config.js" defer></script>
     <script src="./assets/map-controls.js" defer></script>
     <script src="./assets/naver-map.js" defer></script>
+    <script src="./assets/place-browse.js" defer></script>
     <script src="./assets/place-search.js" defer></script>
     <script src="./assets/app.js" defer></script>
   </head>
@@ -29,6 +30,19 @@
       </div>
       <button class="search-toggle floating-control" id="search-toggle" type="button" aria-label="식당 검색" aria-expanded="false" aria-controls="search-panel" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
       <div id="map" aria-label="식당 위치 지도"></div>
+      <button class="browse-toggle floating-control" id="browse-toggle" type="button" aria-controls="browse-panel" aria-expanded="false" disabled>
+        <span id="browse-label">목록 보기</span> <span class="browse-count" id="browse-count"></span>
+      </button>
+      <section class="place-browse floating-control" id="browse-panel" aria-label="식당 목록" hidden>
+        <div class="browse-viewport">
+          <div id="browse-results" class="card-scroll"></div>
+        </div>
+        <nav class="browse-pagination" aria-label="식당 목록 페이지" hidden>
+          <button id="browse-prev" type="button" aria-label="이전 페이지">‹</button>
+          <div class="search-dots" id="browse-pages"></div>
+          <button id="browse-next" type="button" aria-label="다음 페이지">›</button>
+        </nav>
+      </section>
       <button id="locate" class="location-control floating-control" type="button" aria-label="현재 위치로 이동" title="현재 위치로 이동" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
       </button>

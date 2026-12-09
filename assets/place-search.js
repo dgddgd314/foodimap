@@ -28,17 +28,33 @@ function createPlaceSearch() {
   const input = document.querySelector("#place-query");
   const list = document.querySelector("#search-results");
   const count = document.querySelector("#search-count");
+  const browseToggle = document.querySelector("#browse-toggle");
+  const browseLabel = document.querySelector("#browse-label");
+  const browseCount = document.querySelector("#browse-count");
+  const browsePanel = document.querySelector("#browse-panel");
+  const browseList = document.querySelector("#browse-results");
+  const pagination = browsePanel.querySelector("nav");
+  const pageDots = document.querySelector("#browse-pages");
+  const previousPage = document.querySelector("#browse-prev");
+  const nextPage = document.querySelector("#browse-next");
+  const pageSize = 6;
   const nav = document.querySelector(".map-navigation");
   const splitView = window.matchMedia("(min-width: 1024px)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const browseSlide = createBrowsePageSlide(browseList, reducedMotion);
+  const mobileBrowse = window.matchMedia("(max-width: 600px), (pointer: coarse) and (max-width: 1023px)");
   let active = false;
   let results = [];
   let matchingIds = null;
+  let renderedBrowsePlaces = null;
+  let browsePage = 0;
   let index = -1;
   let pointer = null;
   let slide = null;
   let frame = 0;
   let suppressClick = false;
+  let browseDetailId = null;
+  const browseHistory = createBrowseHistory(restoreBrowse);
 
   // 패널이 차지하는 영역을 제외한 지도 안에 마커가 들어오도록 여백을 계산합니다.
   function mapMargins(card) {
@@ -56,25 +72,201 @@ function createPlaceSearch() {
   }
 
   // 지정한 식당이 카드 옆이나 위의 빈 지도 중앙에 보일 때의 지도 중심을 구합니다.
-  function centerBeside(place, card) {
+  function centerBeside(place, card, zoom) {
     const m = mapMargins(card);
-    return map.centerForPlace(place, (m.left + innerWidth - m.right) / 2, (m.top + innerHeight - m.bottom) / 2);
+    return map.centerForPlace(place, (m.left + innerWidth - m.right) / 2, (m.top + innerHeight - m.bottom) / 2, zoom);
+  }
+
+  // 같은 식당을 다시 선택하거나 다른 식당으로 넘어갈 때도 목적 배율로 한 번만 이동합니다.
+  function focusBeside(place, card, zoom = map.getTargetZoom(), options) {
+    map.applyView({ center: centerBeside(place, card, zoom), naverZoom: zoom }, options);
   }
 
   // 검색 결과 범위에 맞춰 지도를 배치하고 빈 검색은 현재 지도를 유지합니다.
-  function fitResults() {
-    if (!results.length) return;
+  function fitResults(options) {
+    if (!results.length) { map.stopMoving(); return; }
     clearPreset();
     const lat = results.map(p => p.lat);
     const lng = results.map(p => p.lng);
     const bounds = [[Math.min(...lat), Math.min(...lng)], [Math.max(...lat), Math.max(...lng)]];
     const card = detail.hidden ? panel : detail;
     if (bounds[0][0] === bounds[1][0] && bounds[0][1] === bounds[1][1]) {
-      map.applyView({ center: bounds[0], naverZoom: 15 });
-      map.applyView({ center: centerBeside(results[0], card), naverZoom: 15 });
+      focusBeside(results[0], card, 15, options);
     } else {
-      map.applyView({ bounds, margin: mapMargins(card) });
+      map.applyView({ bounds, margin: mapMargins(card) }, options);
     }
+  }
+
+  // 검색과 전체 목록에서 같은 이름, 지역, 평점을 표시합니다.
+  function resultRow(place) {
+    const row = element("button", "search-result");
+    row.type = "button";
+    const label = element("span", "result-label");
+    label.append(element("span", "search-result-name", place.name), element("span", "place-area", place.area));
+    const score = element("span", "place-score");
+    score.append(scoreMarker(place.score, "score-marker"), document.createTextNode(place.score.toFixed(1)));
+    row.append(label, score);
+    return row;
+  }
+
+  // 목록과 전환 버튼의 상태를 동시에 변경합니다.
+  function setBrowseOpen(open) {
+    if (!open) browseSlide.cancel();
+    browsePanel.hidden = !open;
+    browseToggle.setAttribute("aria-expanded", String(open));
+    browseLabel.textContent = open ? "지도만 보기" : "목록 보기";
+  }
+
+  // 상세로 들어가기 직전의 검색 조건과 읽던 행 위치를 저장합니다.
+  function browseSnapshot(focusId = null) {
+    return { query: matchingIds ? input.value.trim() : "", page: browsePage, top: browseList.scrollTop, focusId };
+  }
+
+  // 같은 페이지에서 스크롤하거나 다른 페이지로 넘겨도 뒤로가기 단계는 추가하지 않습니다.
+  function rememberBrowse() {
+    const item = history.state?.foodimapBrowse;
+    if (!browsePanel.hidden && item && !item.placeId) {
+      history.replaceState({ ...history.state, foodimapBrowse: browseSnapshot(item.page === browsePage ? item.focusId : null) }, "");
+    }
+  }
+
+  // 목록을 벗어나 다른 지도 기능을 사용하면 이 목록에서 시작한 방문 기록을 정리합니다.
+  function leaveBrowse() {
+    browseDetailId = null;
+    browseHistory.leave();
+  }
+
+  // 뒤로·앞으로 가기나 새로고침 시 저장된 목록 또는 해당 식당 상세를 복원합니다.
+  function restoreBrowse(item) {
+    browseSlide.cancel();
+    if (!item) {
+      if (browsePanel.hidden && !browseDetailId) return;
+      browseDetailId = null;
+      setBrowseOpen(false);
+      hidePlaceDetail();
+      browseToggle.focus({ preventScroll: true });
+      return;
+    }
+    if (item.query !== (matchingIds ? input.value.trim() : "")) {
+      input.value = item.query;
+      setSearchFilter(item.query);
+    }
+    openBrowse();
+    const page = Math.min(item.page, Math.max(0, Math.ceil(renderedBrowsePlaces.length / pageSize) - 1));
+    if (page !== browsePage) showBrowsePage(page);
+    browseList.scrollTop = item.top;
+    const place = item.placeId && renderedBrowsePlaces.find(place => place.id === item.placeId);
+    if (place) showBrowseDetail(place);
+    else {
+      const row = Array.from(browseList.children).find(row => row.dataset.placeId === item.focusId);
+      (row ?? browseToggle).focus({ preventScroll: true });
+    }
+  }
+
+  // 목록에서 선택한 식당에 기존 상세 카드와 지도 이동을 적용합니다.
+  function showBrowseDetail(place) {
+    browseDetailId = place.id;
+    setBrowseOpen(false);
+    selectPlace(place, true);
+    clearPreset();
+    focusBeside(place, detail);
+  }
+
+  // 버튼에는 페이지 크기와 관계없이 현재 조건에 맞는 식당 전체 수를 표시합니다.
+  function updateBrowseCount() {
+    browseCount.textContent = `${matchingIds?.size ?? places.length}개`;
+  }
+
+  // 검색 입력창을 접어도 적용된 검색어는 지도에 표시합니다.
+  function collapseSearch() {
+    cancelSwipe();
+    index = -1;
+    active = false;
+    panel.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    if (matchingIds) {
+      toggle.dataset.query = input.value.trim();
+      toggle.setAttribute("aria-label", `식당 검색, 적용된 검색어 ${input.value.trim()}`);
+    } else {
+      delete toggle.dataset.query;
+      toggle.setAttribute("aria-label", "식당 검색");
+    }
+  }
+
+  // 현재 페이지의 행만 표시하고 지도 중심과 핀은 그대로 둡니다.
+  function showBrowsePage(page) {
+    browsePage = page;
+    const start = page * pageSize;
+    browseList.replaceChildren();
+    for (const place of renderedBrowsePlaces.slice(start, start + pageSize)) {
+      const row = resultRow(place);
+      row.dataset.placeId = place.id;
+      const photo = place.reviews.findLast(review => review.reviewImage)?.reviewImage;
+      if (photo) {
+        const image = element("img", "browse-photo");
+        image.alt = "";
+        image.loading = "lazy";
+        image.draggable = false;
+        image.addEventListener("error", () => image.remove(), { once: true });
+        image.src = photo;
+        row.querySelector(".place-score").before(image);
+      }
+      row.addEventListener("click", () => {
+        if (mobileBrowse.matches || history.state?.foodimapBrowse) browseHistory.enter(browseSnapshot(place.id), place.id);
+        showBrowseDetail(place);
+      });
+      browseList.append(row);
+    }
+    if (!renderedBrowsePlaces.length) browseList.append(element("p", "search-count", matchingIds ? "검색 결과가 없어요." : "등록된 식당이 없어요."));
+    browseList.scrollTop = 0;
+    previousPage.disabled = page === 0;
+    nextPage.disabled = start + pageSize >= renderedBrowsePlaces.length;
+    if (!pagination.hidden) {
+      for (const [i, dot] of Array.from(pageDots.children).entries()) dot.setAttribute("aria-current", i === page ? "page" : "false");
+      centerSearchDot(browsePanel, page);
+    }
+    updateVisiblePlaces();
+  }
+
+  // 같은 목록은 보던 페이지와 스크롤을 복원하고, 새 결과는 첫 페이지부터 엽니다.
+  function openBrowse() {
+    browseDetailId = null;
+    collapseSearch();
+    hidePlaceDetail();
+    const items = matchingIds ? results : places;
+    setBrowseOpen(true);
+    if (renderedBrowsePlaces !== items) {
+      renderedBrowsePlaces = items;
+      const pages = Math.ceil(items.length / pageSize);
+      pagination.hidden = pages < 2;
+      pageDots.replaceChildren();
+      if (!pagination.hidden) {
+        for (let page = 0; page < pages; page++) {
+          const dot = element("button", "search-dot");
+          dot.type = "button";
+          dot.setAttribute("aria-label", `${pages}페이지 중 ${page + 1}페이지`);
+          dot.addEventListener("click", () => changeBrowsePage(page));
+          pageDots.append(dot);
+        }
+      }
+      showBrowsePage(0);
+    } else {
+      updateVisiblePlaces();
+    }
+  }
+
+  // 경계에서는 현재 페이지를 유지하고 이동한 경우에만 스크롤을 맨 위로 돌립니다.
+  function changeBrowsePage(page) {
+    if (page === browsePage || page < 0 || page * pageSize >= renderedBrowsePlaces.length) return;
+    browseSlide.turn(Math.sign(page - browsePage), () => showBrowsePage(page));
+    rememberBrowse();
+  }
+
+  // 검색 입력과 방문 기록 복원에서 동일한 결과 집합과 핀 필터를 사용합니다.
+  function setSearchFilter(query) {
+    results = findSearchResults(places, query);
+    matchingIds = query ? new Set(results.map(place => place.id)) : null;
+    updateBrowseCount();
   }
 
   // 검색어의 단어들이 식당 이름·지역·주소·한줄평에 포함되는 결과를 보여줍니다.
@@ -85,18 +277,11 @@ function createPlaceSearch() {
       hidePlaceDetail();
     }
     const query = input.value.trim();
-    results = findSearchResults(places, query);
-    matchingIds = query ? new Set(results.map(place => place.id)) : null;
+    setSearchFilter(query);
     count.textContent = query ? (results.length ? `검색 결과 ${results.length}곳` : "검색 결과가 없어요.") : "";
     list.replaceChildren();
     results.forEach((place, position) => {
-      const row = element("button", "search-result");
-      row.type = "button";
-      const label = element("span");
-      label.append(element("span", "search-result-name", place.name), element("span", "place-area", place.area));
-      const score = element("span", "place-score");
-      score.append(scoreMarker(place.score, "score-marker"), document.createTextNode(place.score.toFixed(1)));
-      row.append(label, score);
+      const row = resultRow(place);
       row.addEventListener("click", () => openResult(position));
       list.append(row);
     });
@@ -106,7 +291,11 @@ function createPlaceSearch() {
 
   // 검색 목록을 열고 상세에서 돌아올 때는 같은 검색어와 선택 위치를 복원합니다.
   function openList() {
+    leaveBrowse();
     const previous = index;
+    setBrowseOpen(false);
+    delete toggle.dataset.query;
+    toggle.setAttribute("aria-label", "식당 검색");
     cancelSwipe();
     index = -1;
     hidePlaceDetail();
@@ -117,7 +306,7 @@ function createPlaceSearch() {
     (list.children[previous] ?? input).focus();
   }
 
-  // 결과에서 선택한 카드에 검색으로 돌아가는 버튼과 위치 표시를 붙입니다.
+  // 검색 결과에서 연 상세에만 검색 복귀 버튼과 위치 표시를 붙입니다.
   function decorate(target, position = index) {
     if (!active || position < 0 || splitView.matches) return;
     const bar = element("div", "search-context");
@@ -161,7 +350,7 @@ function createPlaceSearch() {
     selectPlace(results[index], true);
     centerSearchDot(detail, index);
     if (splitView.matches && !fromSwipe) fitResults();
-    else map.applyView({ center: centerBeside(results[index], detail), naverZoom: map.getZoom() });
+    else if (!fromSwipe) focusBeside(results[index], detail);
     // 다음 제스처가 시작되기 전에 양옆 카드의 대표 사진을 브라우저 캐시에 준비합니다.
     const neighbors = new Set([1, -1].map(step => adjacentResultIndex(index, step, results.length)));
     neighbors.delete(index);
@@ -173,6 +362,7 @@ function createPlaceSearch() {
 
   // 전체 카드 하나를 진행 방향에 이어 붙이고 양 끝에서는 반대쪽 끝 결과를 사용합니다.
   function prepareSlide(direction) {
+    map.stopMoving();
     const next = adjacentResultIndex(index, direction, results.length);
     const incoming = element("section", "place-detail floating-control is-swiping");
     incoming.inert = true;
@@ -201,7 +391,7 @@ function createPlaceSearch() {
       }
     }
     const center = slide.start.map((value, i) => value + (slide.end[i] - value) * progress);
-    map.applyView({ center, naverZoom: slide.zoom });
+    map.applyView({ center, naverZoom: slide.zoom }, { animated: false });
   }
 
   // 진행 중인 제스처와 예약된 프레임을 정리합니다.
@@ -223,10 +413,10 @@ function createPlaceSearch() {
     const target = Number(commit);
     const from = slide.progress;
     const start = performance.now();
-    const duration = reducedMotion.matches ? 0 : 200;
+    const duration = reducedMotion.matches ? 120 : 200;
     // 마지막 프레임에서만 실제 선택을 바꿔 짧은 스와이프는 출발점으로 복귀합니다.
     function tick(now) {
-      const t = duration ? Math.min(1, (now - start) / duration) : 1;
+      const t = Math.min(1, (now - start) / duration);
       paint(from + (target - from) * (1 - (1 - t) ** 3));
       if (t < 1) frame = requestAnimationFrame(tick);
       else if (commit) openResult(slide.next, true);
@@ -286,26 +476,62 @@ function createPlaceSearch() {
 
   // 지도 직접 선택이나 지역 이동 시 검색 상태와 핀 필터를 함께 해제합니다.
   function dismiss() {
-    cancelSwipe();
-    active = false;
-    index = -1;
+    leaveBrowse();
     matchingIds = null;
-    panel.hidden = true;
-    toggle.setAttribute("aria-expanded", "false");
+    updateBrowseCount();
+    collapseSearch();
+    setBrowseOpen(false);
   }
 
+  previousPage.addEventListener("click", () => changeBrowsePage(browsePage - 1));
+  nextPage.addEventListener("click", () => changeBrowsePage(browsePage + 1));
+  enableBrowseGestures(browseList, step => changeBrowsePage(browsePage + step));
+  browseList.addEventListener("scrollend", rememberBrowse);
+  updateBrowseCount();
+  browseToggle.disabled = false;
+  browseToggle.addEventListener("click", () => {
+    if (browseDetailId && history.state?.foodimapBrowse?.placeId) { history.back(); return; }
+    if (browsePanel.hidden) {
+      openBrowse();
+      if (mobileBrowse.matches) browseHistory.enter(browseSnapshot());
+    } else { leaveBrowse(); setBrowseOpen(false); updateVisiblePlaces(); }
+  });
+  document.addEventListener("click", event => {
+    if (browsePanel.hidden || browsePanel.contains(event.target) || browseToggle.contains(event.target)) return;
+    leaveBrowse();
+    setBrowseOpen(false);
+    updateVisiblePlaces();
+  }, true);
   toggle.disabled = false;
-  toggle.addEventListener("click", () => { if (panel.hidden) openList(); else closeDetail(); });
+  toggle.addEventListener("click", () => {
+    if (panel.hidden) openList();
+    else { collapseSearch(); hidePlaceDetail(); }
+  });
   input.addEventListener("input", refresh);
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.isComposing && results.length) list.firstElementChild.focus();
   });
+  // 앱이 검색 컨트롤러를 연결한 뒤 저장된 목록이나 상세를 복원합니다.
+  if (history.state?.foodimapBrowse) queueMicrotask(() => restoreBrowse(history.state.foodimapBrowse));
   return {
     decorate, dismiss, cancelSwipe, openList,
+    // 검색창을 벗어나 지도만 볼 때 적용된 검색어와 카메라 위치를 보존합니다.
+    returnToMap() {
+      leaveBrowse();
+      if (active && splitView.matches) return false;
+      if (active) collapseSearch();
+      setBrowseOpen(false);
+      hidePlaceDetail();
+      return true;
+    },
     includes: place => !matchingIds || matchingIds.has(place.id),
-    // 넓은 화면에서 지도와 검색 목록을 함께 탐색할 때는 같은 검색 상태를 유지합니다.
-    keepsListOpen: () => active && splitView.matches,
-    selectVisibleResult(place) {
+    selectVisibleResult(place, fromKeyboard) {
+      if (!active) {
+        leaveBrowse();
+        setBrowseOpen(false);
+        selectPlace(place, fromKeyboard);
+        return true;
+      }
       if (!active || !splitView.matches) return false;
       const position = results.indexOf(place);
       if (position < 0) return false;
@@ -314,9 +540,21 @@ function createPlaceSearch() {
     },
     // Escape로 검색 상세, 목록, 지도 순서대로 복귀합니다.
     escape() {
+      if (browseDetailId && history.state?.foodimapBrowse?.placeId) { history.back(); return true; }
+      if (!browsePanel.hidden) {
+        leaveBrowse();
+        setBrowseOpen(false);
+        updateVisiblePlaces();
+        browseToggle.focus();
+        return true;
+      }
+      if (!active && matchingIds && !detail.hidden) {
+        hidePlaceDetail(true);
+        return true;
+      }
       if (!active) return false;
       if (index >= 0) openList();
-      else { closeDetail(); toggle.focus(); }
+      else { collapseSearch(); hidePlaceDetail(); toggle.focus(); }
       return true;
     },
     // 화면 크기가 바뀐 뒤 새 카드 위치에 맞춰 지도 중심을 잡습니다.
@@ -328,9 +566,9 @@ function createPlaceSearch() {
           selectPlace(results[index], detail.contains(document.activeElement));
         }
         centerSearchDot(detail, index);
-        map.applyView({ center: centerBeside(results[index], detail), naverZoom: map.getZoom() });
+        focusBeside(results[index], detail, map.getZoom(), { animated: false });
       }
-      else if (active) fitResults();
+      else if (active) fitResults({ animated: false });
     },
   };
 }

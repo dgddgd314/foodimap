@@ -16,7 +16,7 @@ function installFixture() {
   }));
   window.fetch = async () => ({ ok: true, json: async () => places });
   window.FoodimapNaverMap = { create: async () => ({
-    applyView() {}, getZoom: () => 15, getCenter: () => [37.5, 127],
+    applyView() {}, stopMoving() {}, getZoom: () => 15, getTargetZoom: () => 15, getCenter: () => [37.5, 127],
     centerForPlace: p => [p.lat, p.lng], addMarker: () => ({ select() {} }), contains: () => true,
     onMove() {}, onClick(callback) { document.querySelector("#map").addEventListener("click", callback); },
     onDrag() {}, resize() {},
@@ -36,6 +36,19 @@ function cardIsAligned(frame) {
       const rect = row.getBoundingClientRect();
       return Math.abs(rect.left - outer.left - inset) < 1 && Math.abs(outer.right - rect.right - inset) < 1;
     });
+}
+
+// 레이아웃을 캡처하기 전에 제스처가 예약한 마지막 프레임까지 진행합니다.
+function finishSlide(action) {
+  const schedule = window.requestAnimationFrame;
+  let tick;
+  window.requestAnimationFrame = callback => { tick = callback; return 0; };
+  try {
+    action();
+    tick(performance.now() + 1000);
+  } finally {
+    window.requestAnimationFrame = schedule;
+  }
 }
 
 // 실제 검색 경로에서 점 위치, 스와이프 캡처 이동, 순환 전환, 검색 밖의 카드를 관찰합니다.
@@ -82,9 +95,9 @@ function inspectCards() {
   const incoming = $(".is-swiping[aria-hidden]");
   observed.aligned.push(cardIsAligned(incoming));
   observed.dragging = [incoming.querySelector(".place-name").textContent, visible(incoming.querySelector('[aria-current="true"]'))];
-  pointer("pointerup", 100);
+  finishSlide(() => pointer("pointerup", 100));
   observed.forward = [$("#place-name").textContent, visible(current())];
-  detail.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  finishSlide(() => detail.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
   observed.reverse = [$("#place-name").textContent, visible(current())];
   detail.querySelector(".search-back").click();
   observed.restored = input.value;
@@ -124,7 +137,7 @@ function inspectDesktop() {
   }
   observed.scroll = [scrollToEnd(detail, content), scrollToEnd(panel, list)];
   observed.aligned = [cardIsAligned(detail), cardIsAligned(panel)];
-  detail.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  finishSlide(() => detail.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
   observed.aligned.push(cardIsAligned(detail));
   observed.newCard = [$("#place-name").textContent, content.scrollTop];
   $("#search-results").lastElementChild.click();
@@ -150,8 +163,131 @@ function inspectDesktop() {
   document.body.replaceChildren(output);
 }
 
+// 페이지 이동·바깥 클릭·검색 전후에 행 순서, 개수, 스크롤과 지도 상태를 비교합니다.
+function inspectBrowse() {
+  const $ = selector => document.querySelector(selector);
+  const toggle = $("#browse-toggle"), panel = $("#browse-panel"), rows = $("#browse-results");
+  let cameraMoves = 0;
+  map.applyView = () => { cameraMoves++; };
+  const observed = {};
+  const currentPage = () => $("#browse-pages [aria-current=page]")?.getAttribute("aria-label");
+  places[0].reviews[0].reviewImage = new URL("./assets/favicon.svg", document.baseURI).href;
+  observed.initialCount = $("#browse-count").innerText;
+  toggle.click();
+  observed.open = [$("#browse-label").textContent, toggle.getAttribute("aria-expanded"), rows.children.length, cardIsAligned(panel)];
+  observed.rowOrder = [...rows.firstElementChild.children].map(node => node.className);
+  observed.rowOffsets = [...rows.firstElementChild.children].map(node => getComputedStyle(node).translate);
+  const pager = $(".browse-pagination");
+  const pagerTop = pager.getBoundingClientRect().top;
+  // 전환 중간 프레임에서 두 페이지의 이동 방향과 고정된 페이지 버튼을 확인합니다.
+  function slidesIn(direction) {
+    const outgoing = panel.querySelectorAll(".browse-outgoing");
+    if (outgoing.length !== 1 || !outgoing[0].inert) return false;
+    for (const page of [rows, outgoing[0]]) {
+      const [animation] = page.getAnimations();
+      if (!animation) return false;
+      animation.pause();
+      animation.currentTime = animation.effect.getTiming().duration / 2;
+    }
+    const left = rows.parentElement.getBoundingClientRect().left;
+    return direction * (rows.getBoundingClientRect().left - left) > 0
+      && direction * (outgoing[0].getBoundingClientRect().left - left) < 0
+      && pager.getBoundingClientRect().top === pagerTop;
+  }
+  observed.first = [$("#browse-prev").disabled, currentPage()];
+  $("#browse-next").click();
+  observed.slide = [slidesIn(1)];
+  rows.scrollTop = 200;
+  const position = rows.scrollTop;
+  $("#map").click();
+  observed.closed = [panel.hidden, $("#browse-label").textContent, $("#browse-count").innerText, toggle.getAttribute("aria-expanded"), $("#place-detail").hidden];
+  toggle.click();
+  observed.reopened = [rows.scrollTop === position, currentPage(), $(".place-browse .search-result-name").textContent, cameraMoves];
+  $("#browse-pages").lastElementChild.click();
+  observed.slide.push(slidesIn(1));
+  observed.last = [rows.children.length, $("#browse-next").disabled, $(".place-browse .search-result-name").textContent];
+  $("#browse-prev").click();
+  observed.slide.push(slidesIn(-1));
+  observed.previous = currentPage();
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  observed.escape = panel.hidden && document.activeElement === toggle;
+  $("#search-toggle").click();
+  $("#place-query").value = "식당 2";
+  $("#place-query").dispatchEvent(new Event("input"));
+  const filteredPins = () => [...markers.values()].filter(({ button }) => !button.hidden).length;
+  const before = cameraMoves;
+  toggle.click();
+  observed.filtered = [rows.children.length, filteredPins(), $("#search-panel").hidden, currentPage()];
+  $("#map").click();
+  $("#map").click();
+  observed.filteredMap = [filteredPins(), $("#search-toggle").dataset.query, $("#browse-count").innerText, cameraMoves === before];
+  toggle.click();
+  rows.firstElementChild.click();
+  observed.detail = [panel.hidden, !$("#place-detail").hidden, $("#place-name").textContent, filteredPins()];
+  $("#search-toggle").click();
+  $("#place-query").value = "식당 40";
+  $("#place-query").dispatchEvent(new Event("input"));
+  toggle.click();
+  observed.single = [rows.children.length, $(".browse-pagination").hidden, $("#browse-count").textContent];
+  $("#search-toggle").click();
+  $("#place-query").value = "없는 식당";
+  $("#place-query").dispatchEvent(new Event("input"));
+  toggle.click();
+  observed.empty = [$(".browse-pagination").hidden, rows.textContent, $("#browse-count").textContent];
+  const output = document.createElement("pre");
+  output.id = "observed";
+  output.textContent = JSON.stringify(observed);
+  document.body.replaceChildren(output);
+}
+
+// 목록에서 가로·세로 드래그를 구분하고 방문 기록으로 상세를 열기 전 위치를 복원합니다.
+async function inspectBrowseHistory() {
+  const $ = selector => document.querySelector(selector);
+  const rows = $("#browse-results");
+  $("#browse-toggle").click();
+  // 합성 포인터는 브라우저 캡처를 얻을 수 없으므로 같은 목록에 이동과 해제를 전달합니다.
+  rows.setPointerCapture = () => {};
+  function drag(dx, dy) {
+    const event = (type, x, y) => rows.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerId: 3, pointerType: "mouse", isPrimary: true, clientX: x, clientY: y, button: 0,
+    }));
+    event("pointerdown", 140, 180);
+    event("pointermove", 140 + dx, 180 + dy);
+    event("pointerup", 140 + dx, 180 + dy);
+    rows.firstElementChild.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  }
+  drag(-90, 2);
+  drag(4, -40);
+  const top = rows.scrollTop;
+  rows.children[2].click();
+  const selected = $("#place-name").textContent;
+  const noCardBack = !$("#place-detail .search-back");
+  const popped = () => new Promise(resolve => addEventListener("popstate", resolve, { once: true }));
+  const toList = popped();
+  history.back();
+  await toList;
+  const restored = [!$("#browse-panel").hidden && $("#place-detail").hidden,
+    top > 0, rows.scrollTop === top, document.activeElement === rows.children[2]];
+  const page = $("#browse-pages [aria-current=page]").ariaLabel;
+  const toDetail = popped();
+  history.forward();
+  await toDetail;
+  const forward = !$("#place-detail").hidden && $("#place-name").textContent === selected;
+  const viaButton = popped();
+  $("#browse-toggle").click();
+  await viaButton;
+  const buttonRestored = !$("#browse-panel").hidden && rows.scrollTop === top && document.activeElement === rows.children[2];
+  const toMap = popped();
+  history.back();
+  await toMap;
+  const output = document.createElement("pre");
+  output.id = "observed";
+  output.textContent = JSON.stringify({ noCardBack, restored, page, forward, buttonRestored, map: $("#browse-panel").hidden && $("#place-detail").hidden });
+  document.body.replaceChildren(output);
+}
+
 // 두 화면 크기에서 같은 실제 페이지와 로컬 SDK 대역을 사용합니다.
-async function captureLayout(t, width, scenario) {
+async function captureLayout(t, width, scenario, options = []) {
   const chrome = process.env.CHROME_BIN || [
     path.join(process.env.ProgramFiles ?? "", "Google/Chrome/Application/chrome.exe"),
     "/usr/bin/google-chrome", "/usr/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -163,12 +299,12 @@ async function captureLayout(t, width, scenario) {
   const page = (await readFile(new URL("index.html", root), "utf8"))
     .replace("<head>", `<head><base href="${root.href}">`)
     .replace('<script src="./assets/naver-map.js" defer></script>', `<script>(${installFixture})();</script>`)
-    .replace("</body>", `<script>${cardIsAligned}\naddEventListener("load", ${scenario});</script></body>`);
+    .replace("</body>", `<script>${cardIsAligned}\n${finishSlide}\naddEventListener("load", ${scenario});</script></body>`);
   const file = path.join(temp, "test.html");
   await writeFile(file, page);
   const { stdout } = await promisify(execFile)(chrome, [
     "--headless=new", "--disable-extensions", "--disable-background-networking", "--no-first-run",
-    "--force-prefers-reduced-motion", `--window-size=${width},780`, "--dump-dom",
+    "--force-prefers-reduced-motion", `--window-size=${width},780`, "--dump-dom", ...options,
     `--user-data-dir=${path.join(temp, "profile")}`, pathToFileURL(file).href,
   ], { windowsHide: true, timeout: 30000 });
   const captured = stdout.match(/<pre id="observed">([^<]*)<\/pre>/);
@@ -194,4 +330,25 @@ test("넓은 화면은 오른쪽 목록과 왼쪽 상세를 함께 열고 선택
     sides: true, anchors: ["true", true], titleFirst: true, scroll: [true, true], aligned: [true, true, true], newCard: ["식당 2", 0],
     next: ["식당 40", "true"], pinInSearch: true, closed: true, escape: true, edited: true, pin: true,
   });
+});
+
+for (const width of [390, 1280]) {
+  test(`${width}px에서 6곳씩 탐색하고 바깥 클릭 후 페이지·필터·지도를 유지한다`, async t => {
+    const observed = await captureLayout(t, width, inspectBrowse);
+    if (!observed) return;
+    assert.deepEqual(observed, {
+      initialCount: "40개", open: ["지도만 보기", "true", 6, true],
+      rowOrder: ["result-label", "browse-photo", "place-score"], first: [true, "7페이지 중 1페이지"],
+      rowOffsets: ["none", "2px", "2px"], slide: [true, true, true],
+      closed: [true, "목록 보기", "40개", "false", true], reopened: [true, "7페이지 중 2페이지", "식당 7", 0],
+      last: [4, true, "식당 37"], previous: "7페이지 중 6페이지", escape: true, filtered: [6, 13, true, "3페이지 중 1페이지"],
+      filteredMap: [13, "식당 2", "13개", true], detail: [true, true, "식당 2", 13],
+      single: [1, true, "1개"], empty: [true, "검색 결과가 없어요.", "0개"],
+    });
+  });
+}
+
+test("모바일 뒤로가기는 같은 목록 행으로, 앞으로 가기는 같은 식당으로 돌아간다", async t => {
+  const observed = await captureLayout(t, 390, inspectBrowseHistory, ["--virtual-time-budget=3000"]);
+  if (observed) assert.deepEqual(observed, { noCardBack: true, restored: [true, true, true, true], page: "7페이지 중 2페이지", forward: true, buttonRestored: true, map: true });
 });

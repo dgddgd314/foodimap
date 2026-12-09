@@ -11,7 +11,7 @@
     "build": "node scripts/build.mjs",
     "add-place": "node scripts/add-place.mjs",
     "test": "node --test \"scripts/*.test.mjs\"",
-    "check": "node --check assets/app.js && node --check assets/place-search.js && node --check assets/naver-map.js && node --check assets/map-controls.js && node --check assets/config.js && node --check scripts/serve.mjs && node --check scripts/place-registration.mjs && node --check scripts/add-place.mjs && node --check scripts/review-preview.mjs && node --check scripts/build.mjs"
+    "check": "node --check assets/app.js && node --check assets/place-search.js && node --check assets/place-browse.js && node --check assets/naver-map.js && node --check assets/map-controls.js && node --check assets/config.js && node --check scripts/serve.mjs && node --check scripts/place-registration.mjs && node --check scripts/add-place.mjs && node --check scripts/review-preview.mjs && node --check scripts/build.mjs"
   },
   "devDependencies": {
     "parse5": "^8.1.1"

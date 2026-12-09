@@ -269,7 +269,7 @@ function markerButton(place) {
   button.append(tooltip);
   button.addEventListener("click", event => {
     event.stopPropagation();
-    if (placeSearch?.selectVisibleResult(place)) return;
+    if (placeSearch?.selectVisibleResult(place, event.detail === 0)) return;
     placeSearch?.dismiss();
     selectPlace(place, event.detail === 0);
   });
@@ -315,7 +315,7 @@ function clearPreset() {
 function applyView(key) {
   activeView = key;
   closeDetail();
-  map.applyView(VIEWS[key], { animated: true });
+  map.applyView(VIEWS[key]);
   document.querySelectorAll("[data-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === key)));
   updateVisiblePlaces();
 }
@@ -367,7 +367,7 @@ async function init() {
     places = validatePlaces(await response.json());
     map = await FoodimapNaverMap.create(document.querySelector("#map"), config,
       message => showMessage(message || (places.length ? "" : "등록된 식당이 없습니다.")));
-    map.applyView(VIEWS.gwanak);
+    map.applyView(VIEWS.gwanak, { animated: false });
     // 원본 평점을 반올림하지 않고 순위를 매겨 높은 점수의 마커를 앞에 놓습니다.
     places.toSorted((a, b) => a.score - b.score || a.id.localeCompare(b.id)).forEach((place, index) => {
       const button = markerButton(place);
@@ -381,11 +381,10 @@ async function init() {
     map.onMove(updateVisiblePlaces);
     map.onDrag(() => {
       clearPreset();
-      if (!placeSearch?.keepsListOpen()) closeDetail();
+      placeSearch?.returnToMap();
     });
     map.onClick(() => {
-      if (!placeSearch?.keepsListOpen()) closeDetail();
-      else if (!detail.hidden) placeSearch.openList();
+      if (placeSearch && !placeSearch.returnToMap() && !detail.hidden) placeSearch.openList();
     });
     const locateButton = document.querySelector("#locate");
     locateButton.disabled = false;
@@ -410,7 +409,7 @@ async function init() {
     });
     new ResizeObserver(() => {
       map.resize();
-      if (activeView) map.applyView(VIEWS[activeView]);
+      if (activeView) map.applyView(VIEWS[activeView], { animated: false });
       placeSearch.resize();
       updateVisiblePlaces();
     }).observe(document.querySelector("#map"));

@@ -17,6 +17,8 @@ function setup({ reducedMotion = false, distant = false, gl = false } = {}) {
   const boundsMoves = [];
   const flights = [];
   const glMap = {
+    stop() {},
+    easeTo: options => flights.push(options),
     flyTo: options => flights.push(options),
     fitBounds: (bounds, options) => flights.push({ bounds, ...options }),
   };
@@ -56,6 +58,7 @@ function setup({ reducedMotion = false, distant = false, gl = false } = {}) {
       window.naver = { maps: {
         Map: class {
           constructor(_container, options) { mapsCreated += 1; mapOptions = options; }
+          stop() {}
           getZoom() { return zoom; }
           // GL 모드에서 전달한 카메라 옵션을 검사할 수 있게 합니다.
           getMapbox() { return gl ? glMap : undefined; }
@@ -167,21 +170,38 @@ test("마커는 평점 순위를 유지하고 선택 해제 후에도 원래 순
   assert.deepEqual(sdk.markers.map(marker => marker.options.zIndex), [3, 1, 2]);
 });
 
-test("GL 프리셋은 동작 줄이기 환경에서도 이동 효과를 실행하고 초기 배치는 즉시 반영한다", async () => {
+test("GL 이동은 기본으로 애니메이션을 쓰고 초기 배치와 제스처 프레임은 즉시 반영한다", async () => {
   const sdk = setup({ reducedMotion: true, gl: true });
   sdk.publishApi();
   const map = await sdk.start();
   const center = { center: [37.5, 127], naverZoom: 15 };
-  const bounds = { bounds: [[33, 124.5], [38.7, 132]] };
+  const bounds = { bounds: [[33, 124.5], [38.7, 132]], margin: { top: 88, right: 300, bottom: 30, left: 20 } };
+  map.applyView(center, { animated: false });
+  map.applyView(bounds, { animated: false });
   map.applyView(center);
   map.applyView(bounds);
-  map.applyView(center, { animated: true });
-  map.applyView(bounds, { animated: true });
   assert.equal(sdk.locationMoves[0].animate, false);
   assert.equal(sdk.boundsMoves[0].animate, false);
   assert.deepEqual([...sdk.flights[0].center], [127, 37.5]);
   assert.deepEqual(sdk.flights[1].bounds.map(pair => [...pair]), [[124.5, 33], [132, 38.7]]);
+  assert.equal(sdk.flights[1].padding, bounds.margin);
+  assert.equal(sdk.flights[1].linear, true);
   assert.ok(sdk.flights.every(flight => flight.essential && flight.duration > 0));
+});
+
+test("비행 중 목적지를 바꾸고 연속 확대해도 목표 배율을 이어 가며 직접 조작 시 해제한다", async () => {
+  const sdk = setup({ gl: true });
+  sdk.publishApi();
+  const map = await sdk.start();
+  map.applyView({ center: [37.6, 127], naverZoom: 15 });
+  assert.equal(map.getZoom(), 16);
+  assert.equal(map.getTargetZoom(), 15);
+  map.applyView({ center: [37.5, 126.9], naverZoom: map.getTargetZoom() });
+  map.zoom(1);
+  map.zoom(1);
+  assert.deepEqual(sdk.flights.map(flight => flight.zoom), [15, 15, 16, 17]);
+  sdk.interact("pointerdown");
+  assert.equal(map.getTargetZoom(), map.getZoom());
 });
 
 test("같은 배율의 먼 프리셋은 경로를 펼친 뒤 목적지로 확대한다", async () => {
@@ -233,14 +253,15 @@ test("위치 버튼은 기존 위치 점·오차 원을 갱신하고 위치로 �
   assert.equal(sdk.locationMoves[1].animate, true);
 });
 
-test("동작 줄이기를 설정하면 줌과 위치 이동 효과를 끈다", async () => {
+test("직접 요청한 확대와 현재 위치는 동작 줄이기에서도 짧게 전환한다", async () => {
   const sdk = setup({ reducedMotion: true });
   sdk.publishApi();
   const map = await sdk.start();
   map.zoom(1);
   map.showLocation({ latitude: 37.5, longitude: 127, accuracy: 10 });
-  assert.equal(sdk.zoomCalls[0].effect, false);
-  assert.equal(sdk.locationMoves[0].animate, false);
+  assert.equal(sdk.zoomCalls[0].effect, true);
+  assert.equal(sdk.locationMoves[0].animate, true);
+  assert.ok(sdk.locationMoves[0].transition.duration < 700);
 });
 
 test("스크립트 로드 후 준비 콜백이 오는 순서도 처리한다", async () => {
