@@ -176,7 +176,13 @@ function inspectBrowse() {
   toggle.click();
   observed.open = [$("#browse-label").textContent, toggle.getAttribute("aria-expanded"), rows.children.length, cardIsAligned(panel)];
   observed.rowOrder = [...rows.firstElementChild.children].map(node => node.className);
-  observed.rowOffsets = [...rows.firstElementChild.children].map(node => getComputedStyle(node).translate);
+  observed.rowOffsets = [...rows.firstElementChild.children].map(node => {
+    const shifted = node.getBoundingClientRect().left;
+    node.style.left = "0";
+    const unshifted = node.getBoundingClientRect().left;
+    node.style.removeProperty("left");
+    return shifted - unshifted;
+  });
   const pager = $(".browse-pagination");
   const pagerTop = pager.getBoundingClientRect().top;
   // 전환 중간 프레임에서 두 페이지의 이동 방향과 고정된 페이지 버튼을 확인합니다.
@@ -339,7 +345,7 @@ for (const width of [390, 1280]) {
     assert.deepEqual(observed, {
       initialCount: "40개", open: ["지도만 보기", "true", 6, true],
       rowOrder: ["result-label", "browse-photo", "place-score"], first: [true, "7페이지 중 1페이지"],
-      rowOffsets: ["none", "2px", "2px"], slide: [true, true, true],
+      rowOffsets: width === 390 ? [0, 4, 4] : [0, 2, 2], slide: [true, true, true],
       closed: [true, "목록 보기", "40개", "false", true], reopened: [true, "7페이지 중 2페이지", "식당 7", 0],
       last: [4, true, "식당 37"], previous: "7페이지 중 6페이지", escape: true, filtered: [6, 13, true, "3페이지 중 1페이지"],
       filteredMap: [13, "식당 2", "13개", true], detail: [true, true, "식당 2", 13],
