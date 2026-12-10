@@ -37,12 +37,12 @@ function createPlaceSearch() {
   const pageDots = document.querySelector("#browse-pages");
   const previousPage = document.querySelector("#browse-prev");
   const nextPage = document.querySelector("#browse-next");
-  const pageSize = 6;
   const nav = document.querySelector(".map-navigation");
   const splitView = window.matchMedia("(min-width: 1024px)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const browseSlide = createBrowsePageSlide(browseList, reducedMotion);
   const mobileBrowse = window.matchMedia("(max-width: 600px), (pointer: coarse) and (max-width: 1023px)");
+  let pageSize = mobileBrowse.matches ? 4 : 6;
   let active = false;
   let results = [];
   let matchingIds = null;
@@ -119,7 +119,7 @@ function createPlaceSearch() {
 
   // 상세로 들어가기 직전의 검색 조건과 읽던 행 위치를 저장합니다.
   function browseSnapshot(focusId = null) {
-    return { query: matchingIds ? input.value.trim() : "", page: browsePage, top: browseList.scrollTop, focusId };
+    return { query: matchingIds ? input.value.trim() : "", page: browsePage, pageSize, top: browseList.scrollTop, focusId };
   }
 
   // 같은 페이지에서 스크롤하거나 다른 페이지로 넘겨도 뒤로가기 단계는 추가하지 않습니다.
@@ -152,7 +152,9 @@ function createPlaceSearch() {
       setSearchFilter(item.query);
     }
     openBrowse();
-    const page = Math.min(item.page, Math.max(0, Math.ceil(renderedBrowsePlaces.length / pageSize) - 1));
+    const focusedIndex = renderedBrowsePlaces.findIndex(place => place.id === (item.placeId ?? item.focusId));
+    const start = focusedIndex < 0 ? item.page * (item.pageSize ?? 6) : focusedIndex;
+    const page = Math.min(Math.floor(start / pageSize), Math.max(0, Math.ceil(renderedBrowsePlaces.length / pageSize) - 1));
     if (page !== browsePage) showBrowsePage(page);
     browseList.scrollTop = item.top;
     const place = item.placeId && renderedBrowsePlaces.find(place => place.id === item.placeId);
@@ -228,6 +230,23 @@ function createPlaceSearch() {
     updateVisiblePlaces();
   }
 
+  // 화면 크기와 결과 수에 맞춰 페이지 버튼을 다시 만들고 해당 목록을 표시합니다.
+  function rebuildBrowsePages(currentPage) {
+    const pages = Math.ceil(renderedBrowsePlaces.length / pageSize);
+    pagination.hidden = pages < 2;
+    pageDots.replaceChildren();
+    if (!pagination.hidden) {
+      for (let page = 0; page < pages; page++) {
+        const dot = element("button", "search-dot");
+        dot.type = "button";
+        dot.setAttribute("aria-label", `${pages}페이지 중 ${page + 1}페이지`);
+        dot.addEventListener("click", () => changeBrowsePage(page));
+        pageDots.append(dot);
+      }
+    }
+    showBrowsePage(currentPage);
+  }
+
   // 같은 목록은 보던 페이지와 스크롤을 복원하고, 새 결과는 첫 페이지부터 엽니다.
   function openBrowse() {
     browseDetailId = null;
@@ -237,19 +256,7 @@ function createPlaceSearch() {
     setBrowseOpen(true);
     if (renderedBrowsePlaces !== items) {
       renderedBrowsePlaces = items;
-      const pages = Math.ceil(items.length / pageSize);
-      pagination.hidden = pages < 2;
-      pageDots.replaceChildren();
-      if (!pagination.hidden) {
-        for (let page = 0; page < pages; page++) {
-          const dot = element("button", "search-dot");
-          dot.type = "button";
-          dot.setAttribute("aria-label", `${pages}페이지 중 ${page + 1}페이지`);
-          dot.addEventListener("click", () => changeBrowsePage(page));
-          pageDots.append(dot);
-        }
-      }
-      showBrowsePage(0);
+      rebuildBrowsePages(0);
     } else {
       updateVisiblePlaces();
     }
@@ -485,6 +492,14 @@ function createPlaceSearch() {
 
   previousPage.addEventListener("click", () => changeBrowsePage(browsePage - 1));
   nextPage.addEventListener("click", () => changeBrowsePage(browsePage + 1));
+  mobileBrowse.addEventListener("change", () => {
+    const firstRow = browsePage * pageSize;
+    pageSize = mobileBrowse.matches ? 4 : 6;
+    if (!renderedBrowsePlaces) return;
+    browseSlide.cancel();
+    rebuildBrowsePages(Math.floor(firstRow / pageSize));
+    rememberBrowse();
+  });
   enableBrowseGestures(browseList, step => changeBrowsePage(browsePage + step));
   browseList.addEventListener("scrollend", rememberBrowse);
   updateBrowseCount();

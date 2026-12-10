@@ -171,7 +171,9 @@ function inspectBrowse() {
   map.applyView = () => { cameraMoves++; };
   const observed = {};
   const currentPage = () => $("#browse-pages [aria-current=page]")?.getAttribute("aria-label");
-  places[0].reviews[0].reviewImage = new URL("./assets/favicon.svg", document.baseURI).href;
+  for (const place of places.slice(0, 4)) {
+    place.reviews[0].reviewImage = new URL("./assets/favicon.svg", document.baseURI).href;
+  }
   observed.initialCount = $("#browse-count").innerText;
   toggle.click();
   observed.open = [$("#browse-label").textContent, toggle.getAttribute("aria-expanded"), rows.children.length, cardIsAligned(panel)];
@@ -185,7 +187,10 @@ function inspectBrowse() {
   });
   const pager = $(".browse-pagination");
   const pagerTop = pager.getBoundingClientRect().top;
-  // 전환 중간 프레임에서 두 페이지의 이동 방향과 고정된 페이지 버튼을 확인합니다.
+  const fullHeight = panel.getBoundingClientRect().height;
+  const mobile = matchMedia("(max-width: 600px)").matches;
+  if (mobile) observed.fullFits = rows.scrollHeight === rows.clientHeight;
+  // 전환 중간 프레임에서 두 페이지의 이동 방향과 하단 페이지 버튼 위치를 확인합니다.
   function slidesIn(direction) {
     const outgoing = panel.querySelectorAll(".browse-outgoing");
     if (outgoing.length !== 1 || !outgoing[0].inert) return false;
@@ -198,7 +203,8 @@ function inspectBrowse() {
     const left = rows.parentElement.getBoundingClientRect().left;
     return direction * (rows.getBoundingClientRect().left - left) > 0
       && direction * (outgoing[0].getBoundingClientRect().left - left) < 0
-      && pager.getBoundingClientRect().top === pagerTop;
+      && (mobile ? pager.getBoundingClientRect().bottom < panel.getBoundingClientRect().bottom
+        : pager.getBoundingClientRect().top === pagerTop);
   }
   observed.first = [$("#browse-prev").disabled, currentPage()];
   $("#browse-next").click();
@@ -224,6 +230,12 @@ function inspectBrowse() {
   const before = cameraMoves;
   toggle.click();
   observed.filtered = [rows.children.length, filteredPins(), $("#search-panel").hidden, currentPage()];
+  if (mobile) {
+    $("#browse-pages").lastElementChild.click();
+    observed.compact = rows.children.length === 1 && rows.scrollHeight === rows.clientHeight
+      && getComputedStyle(rows).scrollbarWidth === "none" && panel.getBoundingClientRect().height < fullHeight;
+    $("#browse-pages").firstElementChild.click();
+  }
   $("#map").click();
   $("#map").click();
   observed.filteredMap = [filteredPins(), $("#search-toggle").dataset.query, $("#browse-count").innerText, cameraMoves === before];
@@ -273,7 +285,7 @@ async function inspectBrowseHistory() {
   history.back();
   await toList;
   const restored = [!$("#browse-panel").hidden && $("#place-detail").hidden,
-    top > 0, rows.scrollTop === top, document.activeElement === rows.children[2]];
+    top === 0, rows.scrollTop === top, document.activeElement === rows.children[2]];
   const page = $("#browse-pages [aria-current=page]").ariaLabel;
   const toDetail = popped();
   history.forward();
@@ -339,15 +351,19 @@ test("넓은 화면은 오른쪽 목록과 왼쪽 상세를 함께 열고 선택
 });
 
 for (const width of [390, 1280]) {
-  test(`${width}px에서 6곳씩 탐색하고 바깥 클릭 후 페이지·필터·지도를 유지한다`, async t => {
+  const mobile = width === 390;
+  test(`${width}px에서 ${mobile ? 4 : 6}곳씩 탐색하고 바깥 클릭 후 페이지·필터·지도를 유지한다`, async t => {
     const observed = await captureLayout(t, width, inspectBrowse);
     if (!observed) return;
     assert.deepEqual(observed, {
-      initialCount: "40개", open: ["지도만 보기", "true", 6, true],
-      rowOrder: ["result-label", "browse-photo", "place-score"], first: [true, "7페이지 중 1페이지"],
-      rowOffsets: width === 390 ? [0, -2, -2] : [0, 2, 2], slide: [true, true, true],
-      closed: [true, "목록 보기", "40개", "false", true], reopened: [true, "7페이지 중 2페이지", "식당 7", 0],
-      last: [4, true, "식당 37"], previous: "7페이지 중 6페이지", escape: true, filtered: [6, 13, true, "3페이지 중 1페이지"],
+      initialCount: "40개", open: ["지도만 보기", "true", mobile ? 4 : 6, true],
+      rowOrder: ["result-label", "browse-photo", "place-score"], first: [true, mobile ? "10페이지 중 1페이지" : "7페이지 중 1페이지"],
+      rowOffsets: mobile ? [0, -2, -2] : [0, 2, 2], slide: [true, true, true],
+      closed: [true, "목록 보기", "40개", "false", true],
+      reopened: mobile ? [true, "10페이지 중 2페이지", "식당 5", 0] : [true, "7페이지 중 2페이지", "식당 7", 0],
+      last: [4, true, "식당 37"], previous: mobile ? "10페이지 중 9페이지" : "7페이지 중 6페이지", escape: true,
+      filtered: mobile ? [4, 13, true, "4페이지 중 1페이지"] : [6, 13, true, "3페이지 중 1페이지"],
+      ...(mobile ? { fullFits: true, compact: true } : {}),
       filteredMap: [13, "식당 2", "13개", true], detail: [true, true, "식당 2", 13],
       single: [1, true, "1개"], empty: [true, "검색 결과가 없어요.", "0개"],
     });
@@ -356,5 +372,5 @@ for (const width of [390, 1280]) {
 
 test("모바일 뒤로가기는 같은 목록 행으로, 앞으로 가기는 같은 식당으로 돌아간다", async t => {
   const observed = await captureLayout(t, 390, inspectBrowseHistory, ["--virtual-time-budget=3000"]);
-  if (observed) assert.deepEqual(observed, { noCardBack: true, restored: [true, true, true, true], page: "7페이지 중 2페이지", forward: true, buttonRestored: true, map: true });
+  if (observed) assert.deepEqual(observed, { noCardBack: true, restored: [true, true, true, true], page: "10페이지 중 2페이지", forward: true, buttonRestored: true, map: true });
 });
