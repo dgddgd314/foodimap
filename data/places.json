@@ -457,5 +457,32 @@
       "matchedAddress": "서울특별시 관악구 조원로 15",
       "resolvedAt": "2026-12-09T02:35:59.167Z"
     }
+  },
+  {
+    "id": "naver-1807547735",
+    "naverPlaceId": "1807547735",
+    "naverUrl": "https://map.naver.com/p/entry/place/1807547735",
+    "name": "오라파스타스테이크",
+    "address": "서울 노원구 한글비석로 264",
+    "addressDetail": "2층",
+    "area": "서울 은행사거리",
+    "score": 2.5,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 2.5,
+        "reviewUrl": null,
+        "reviewTitle": "가격만 올리면 사람들에게 음식의 질이 올라간다고 착각을 주기 쉬울꺼라 생각하는 조리사가 많다",
+        "reviewDate": "2026-12-11",
+        "reviewImage": "./assets/photos/1807547735-d3315fd5-adab-4b64-a663-c03d5e08d042.png"
+      }
+    ],
+    "lat": 37.6511511,
+    "lng": 127.0773495,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 노원구 한글비석로 264 중계그랜드프라자",
+      "resolvedAt": "2026-12-10T15:39:13.666Z"
+    }
   }
 ]
