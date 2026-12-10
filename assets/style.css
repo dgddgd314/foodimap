@@ -40,7 +40,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #263f35; outline-offs
 .browse-pagination .search-dot { height: 40px; }
 .browse-photo { width: 56px; height: var(--browse-photo-height); flex: none; object-fit: cover; border-radius: 7px; }
 .place-browse .search-result { padding-inline: 0; }
-.place-browse .search-result > :is(.browse-photo, .place-score) { position: relative; left: 4px; }
+.place-browse .search-result > :is(.browse-photo, .place-score) { position: relative; left: -2px; }
 .place-browse .search-result > .result-label { flex: 1; min-width: 0; }
 .place-browse .search-result-name { word-break: keep-all; overflow-wrap: anywhere; }
 .place-browse .search-result:focus-visible { outline-offset: -2px; }

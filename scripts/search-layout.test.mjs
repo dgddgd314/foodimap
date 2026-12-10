@@ -345,7 +345,7 @@ for (const width of [390, 1280]) {
     assert.deepEqual(observed, {
       initialCount: "40개", open: ["지도만 보기", "true", 6, true],
       rowOrder: ["result-label", "browse-photo", "place-score"], first: [true, "7페이지 중 1페이지"],
-      rowOffsets: width === 390 ? [0, 4, 4] : [0, 2, 2], slide: [true, true, true],
+      rowOffsets: width === 390 ? [0, -2, -2] : [0, 2, 2], slide: [true, true, true],
       closed: [true, "목록 보기", "40개", "false", true], reopened: [true, "7페이지 중 2페이지", "식당 7", 0],
       last: [4, true, "식당 37"], previous: "7페이지 중 6페이지", escape: true, filtered: [6, 13, true, "3페이지 중 1페이지"],
       filteredMap: [13, "식당 2", "13개", true], detail: [true, true, "식당 2", 13],
