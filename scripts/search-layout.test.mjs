@@ -167,6 +167,7 @@ function inspectDesktop() {
 function inspectBrowse() {
   const $ = selector => document.querySelector(selector);
   const toggle = $("#browse-toggle"), panel = $("#browse-panel"), rows = $("#browse-results");
+  const filter = $("#search-filter"), filterWord = $(".search-filter-word");
   let cameraMoves = 0;
   map.applyView = () => { cameraMoves++; };
   const observed = {};
@@ -230,6 +231,17 @@ function inspectBrowse() {
   const before = cameraMoves;
   toggle.click();
   observed.filtered = [rows.children.length, filteredPins(), $("#search-panel").hidden, currentPage()];
+  const browseSearch = $(".browse-search");
+  const input = $("#place-query");
+  observed.filteredHeader = [browseSearch.contains(input), filter.hidden, input.value,
+    $("#browse-search-count").textContent, browseSearch.getBoundingClientRect().bottom <= rows.getBoundingClientRect().top];
+  input.focus();
+  input.value = "식당 40";
+  input.dispatchEvent(new Event("input"));
+  observed.inlineEdit = [!panel.hidden && $("#search-panel").hidden, document.activeElement === input,
+    rows.children.length, filteredPins(), $("#browse-search-count").textContent, cameraMoves === before];
+  input.value = "식당 2";
+  input.dispatchEvent(new Event("input"));
   if (mobile) {
     $("#browse-pages").lastElementChild.click();
     observed.compact = rows.children.length === 1 && rows.scrollHeight === rows.clientHeight
@@ -238,7 +250,13 @@ function inspectBrowse() {
   }
   $("#map").click();
   $("#map").click();
-  observed.filteredMap = [filteredPins(), $("#search-toggle").dataset.query, $("#browse-count").innerText, cameraMoves === before];
+  observed.filteredMap = [filteredPins(), filterWord.textContent, $("#browse-count").innerText,
+    cameraMoves === before, !filter.hidden && filter.parentElement.matches(".map-shell") && $("#search-toggle").hidden,
+    $("#browse-label").textContent];
+  $(".search-filter-edit").click();
+  observed.editFilter = [!$("#search-panel").hidden && filter.hidden,
+    document.activeElement === $("#place-query"), $("#place-query").value];
+  $("#search-toggle").click();
   toggle.click();
   rows.firstElementChild.click();
   observed.detail = [panel.hidden, !$("#place-detail").hidden, $("#place-name").textContent, filteredPins()];
@@ -252,6 +270,20 @@ function inspectBrowse() {
   $("#place-query").dispatchEvent(new Event("input"));
   toggle.click();
   observed.empty = [$(".browse-pagination").hidden, rows.textContent, $("#browse-count").textContent];
+  const cameraBeforeClear = cameraMoves;
+  $(".search-input-clear").click();
+  observed.clearBrowse = [!panel.hidden && filter.hidden, rows.children.length, filteredPins(),
+    input.value, document.activeElement === rows.firstElementChild, cameraMoves === cameraBeforeClear,
+    browseSearch.contains(input), $("#browse-search-count").textContent];
+  toggle.click();
+  $("#search-toggle").click();
+  $("#place-query").value = "식당 40";
+  $("#place-query").dispatchEvent(new Event("input"));
+  $("#search-toggle").click();
+  const cameraBeforeMapClear = cameraMoves;
+  $(".search-filter-clear").click();
+  observed.clearMap = [panel.hidden && filter.hidden && $("#search-panel").hidden,
+    filteredPins(), $("#place-query").value, cameraMoves === cameraBeforeMapClear, document.activeElement === $("#search-toggle")];
   const output = document.createElement("pre");
   output.id = "observed";
   output.textContent = JSON.stringify(observed);
@@ -298,9 +330,22 @@ async function inspectBrowseHistory() {
   const toMap = popped();
   history.back();
   await toMap;
+  const map = $("#browse-panel").hidden && $("#place-detail").hidden;
+  $("#search-toggle").click();
+  $("#place-query").value = "식당 2";
+  $("#place-query").dispatchEvent(new Event("input"));
+  $("#browse-toggle").click();
+  $(".search-input-clear").click();
+  const clearedQuery = history.state?.foodimapBrowse?.query;
+  rows.firstElementChild.click();
+  const toUnfilteredList = popped();
+  history.back();
+  await toUnfilteredList;
+  const clearRestored = !$("#browse-panel").hidden && $("#search-filter").hidden
+    && rows.firstElementChild.dataset.placeId === "0" && $("#browse-count").textContent === "40개";
   const output = document.createElement("pre");
   output.id = "observed";
-  output.textContent = JSON.stringify({ noCardBack, restored, page, forward, buttonRestored, map: $("#browse-panel").hidden && $("#place-detail").hidden });
+  output.textContent = JSON.stringify({ noCardBack, restored, page, forward, buttonRestored, map, clearedQuery, clearRestored });
   document.body.replaceChildren(output);
 }
 
@@ -363,14 +408,20 @@ for (const width of [390, 1280]) {
       reopened: mobile ? [true, "10페이지 중 2페이지", "식당 5", 0] : [true, "7페이지 중 2페이지", "식당 7", 0],
       last: [4, true, "식당 37"], previous: mobile ? "10페이지 중 9페이지" : "7페이지 중 6페이지", escape: true,
       filtered: mobile ? [4, 13, true, "4페이지 중 1페이지"] : [6, 13, true, "3페이지 중 1페이지"],
+      filteredHeader: [true, true, "식당 2", "검색 결과 13곳", true],
+      inlineEdit: [true, true, 1, 1, "검색 결과 1곳", true],
       ...(mobile ? { fullFits: true, compact: true } : {}),
-      filteredMap: [13, "식당 2", "13개", true], detail: [true, true, "식당 2", 13],
+      filteredMap: [13, "식당 2", "13개", true, true, "검색 결과"], editFilter: [true, true, "식당 2"],
+      detail: [true, true, "식당 2", 13],
       single: [1, true, "1개"], empty: [true, "검색 결과가 없어요.", "0개"],
+      clearBrowse: [true, mobile ? 4 : 6, 40, "", true, true, true, "전체 40곳"],
+      clearMap: [true, 40, "", true, true],
     });
   });
 }
 
 test("모바일 뒤로가기는 같은 목록 행으로, 앞으로 가기는 같은 식당으로 돌아간다", async t => {
   const observed = await captureLayout(t, 390, inspectBrowseHistory, ["--virtual-time-budget=3000"]);
-  if (observed) assert.deepEqual(observed, { noCardBack: true, restored: [true, true, true, true], page: "10페이지 중 2페이지", forward: true, buttonRestored: true, map: true });
+  if (observed) assert.deepEqual(observed, { noCardBack: true, restored: [true, true, true, true],
+    page: "10페이지 중 2페이지", forward: true, buttonRestored: true, map: true, clearedQuery: "", clearRestored: true });
 });

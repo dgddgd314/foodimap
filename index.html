@@ -29,11 +29,19 @@
         </nav>
       </div>
       <button class="search-toggle floating-control" id="search-toggle" type="button" aria-label="식당 검색" aria-expanded="false" aria-controls="search-panel" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+      <div class="search-filter floating-control" id="search-filter" role="group" aria-label="적용된 검색어" hidden>
+        <button class="search-filter-edit" type="button" aria-controls="search-panel">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <span class="search-filter-word"></span>
+        </button>
+        <button class="search-filter-clear" type="button" aria-label="검색어 지우기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+      </div>
       <div id="map" aria-label="식당 위치 지도"></div>
       <button class="browse-toggle floating-control" id="browse-toggle" type="button" aria-controls="browse-panel" aria-expanded="false" disabled>
         <span id="browse-label">목록 보기</span> <span class="browse-count" id="browse-count"></span>
       </button>
       <section class="place-browse floating-control" id="browse-panel" aria-label="식당 목록" hidden>
+        <div class="browse-search"><p class="search-count" id="browse-search-count" role="status"></p></div>
         <div class="browse-viewport">
           <div id="browse-results" class="card-scroll"></div>
         </div>
@@ -54,7 +62,11 @@
         <div id="detail-content" class="card-scroll"></div>
       </section>
       <section class="place-search floating-control" id="search-panel" aria-label="식당 검색" hidden>
-        <input id="place-query" type="search" placeholder="식당, 동네, 한줄평 검색" aria-label="식당, 동네, 한줄평 검색" autocomplete="off" enterkeyhint="search">
+        <div class="search-field">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input id="place-query" type="search" placeholder="식당, 동네, 한줄평 검색" aria-label="식당, 동네, 한줄평 검색" aria-controls="search-results" autocomplete="off" enterkeyhint="search">
+          <button class="search-input-clear" type="button" aria-label="검색어 지우기" hidden><span aria-hidden="true">×</span></button>
+        </div>
         <p class="search-count" id="search-count" role="status"></p>
         <div id="search-results" class="card-scroll"></div>
       </section>
