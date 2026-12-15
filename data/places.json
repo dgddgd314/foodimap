@@ -484,5 +484,86 @@
       "matchedAddress": "서울특별시 노원구 한글비석로 264 중계그랜드프라자",
       "resolvedAt": "2026-12-10T15:39:13.666Z"
     }
+  },
+  {
+    "id": "naver-1202495197",
+    "naverPlaceId": "1202495197",
+    "naverUrl": "https://map.naver.com/p/entry/place/1202495197",
+    "name": "빼누카츠",
+    "address": "서울 관악구 청룡길 20",
+    "addressDetail": "1층",
+    "area": "서울 서울대입구",
+    "score": 4.5,
+    "summary": "서울대입구 돈카츠 집 1등, 일식 카츠의 정점",
+    "reviews": [
+      {
+        "score": 4.5,
+        "reviewUrl": "https://insidecastle.tistory.com/88",
+        "reviewTitle": "",
+        "reviewDate": "",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.4809594,
+    "lng": 126.9460266,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 청룡길 20",
+      "resolvedAt": "2026-12-15T00:21:52.381Z"
+    }
+  },
+  {
+    "id": "naver-1862909287",
+    "naverPlaceId": "1862909287",
+    "naverUrl": "https://map.naver.com/p/entry/place/1862909287",
+    "name": "안녕부산",
+    "address": "서울 관악구 남부순환로226길 31",
+    "addressDetail": "2층",
+    "area": "서울 서울대입구",
+    "score": 3.5,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": null,
+        "reviewTitle": "단체 메뉴는 생각보다 그닥...? 양념대창보다 낙곱새가 맛있어요.",
+        "reviewDate": "2026-12-15",
+        "reviewImage": "./assets/photos/1862909287-66d9d8f5-dabb-48ec-ad09-94e156770533.png"
+      }
+    ],
+    "lat": 37.4792382,
+    "lng": 126.9538056,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 남부순환로226길 31",
+      "resolvedAt": "2026-12-15T00:25:48.329Z"
+    }
+  },
+  {
+    "id": "naver-2015868738",
+    "naverPlaceId": "2015868738",
+    "naverUrl": "https://map.naver.com/p/entry/place/2015868738",
+    "name": "데일리픽스 서울대입구",
+    "address": "서울 관악구 관악로 164",
+    "addressDetail": "1층",
+    "area": "서울 서울대입구",
+    "score": 3,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "생각보다 메뉴 별 점수 편차가 크다. 베이컨 치즈 버거는 그닥.",
+        "reviewDate": "2026-12-15",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.4797395,
+    "lng": 126.9528757,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 관악로 164 대우디오슈페리움1단지",
+      "resolvedAt": "2026-12-15T00:28:18.550Z"
+    }
   }
 ]
