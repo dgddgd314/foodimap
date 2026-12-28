@@ -4,5 +4,5 @@ window.FOODIMAP_CONFIG = {
   // 음식점 심볼만 숨겨 발행한 Style Editor의 My Style ID. 비어 있으면 네이버 기본 지도입니다.
   naverStyleId: "eaca74d1-25cf-4952-9051-d6c268851b59",
   naverClientId: "0i6m6a36c6",
-  blogUrl: "https://dgddgd314.github.io/blog/",
+  blogUrl: "https://food.dgddgd314.com/",
 };
