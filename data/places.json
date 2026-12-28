@@ -556,6 +556,13 @@
         "reviewTitle": "생각보다 메뉴 별 점수 편차가 크다. 베이컨 치즈 버거는 그닥.",
         "reviewDate": "2026-12-15",
         "reviewImage": ""
+      },
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "모든 소스가 다 맛있지는 않은 것 같다.",
+        "reviewDate": "2026-12-28",
+        "reviewImage": "./assets/photos/2015868738-2b4914b6-2cd3-4b0c-a84e-1a78a779b9d1.png"
       }
     ],
     "lat": 37.4798295,
@@ -564,6 +571,87 @@
       "provider": "naver",
       "matchedAddress": "서울특별시 관악구 관악로 164 대우디오슈페리움1단지",
       "resolvedAt": "2026-12-15T00:28:18.550Z"
+    }
+  },
+  {
+    "id": "naver-1009989352",
+    "naverPlaceId": "1009989352",
+    "naverUrl": "https://map.naver.com/p/entry/place/1009989352",
+    "name": "엉베흐 신도림",
+    "address": "서울 구로구 공원로8길 25",
+    "addressDetail": "지하1층",
+    "area": "서울 신도림",
+    "score": 3.5,
+    "summary": "이탈리안 파스타 위에 프랑스, 한국의 터치를",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": "https://food.dgddgd314.com/11",
+        "reviewTitle": "",
+        "reviewDate": "",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.5034303,
+    "lng": 126.8907049,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 구로구 공원로8길 25",
+      "resolvedAt": "2026-12-28T09:08:51.263Z"
+    }
+  },
+  {
+    "id": "naver-1281058535",
+    "naverPlaceId": "1281058535",
+    "naverUrl": "https://map.naver.com/p/entry/place/1281058535",
+    "name": "진안흑돼지농장",
+    "address": "서울 관악구 관악로14길 16",
+    "addressDetail": "",
+    "area": "서울 서울대입구",
+    "score": 3,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "두툼한 오겹살이 맛있지만 결국 가격을 고려할 수 밖에 없다",
+        "reviewDate": "2026-12-28",
+        "reviewImage": "./assets/photos/1281058535-0cdb48f2-d703-414f-b89f-a2cafb920c4b.png"
+      }
+    ],
+    "lat": 37.4790878,
+    "lng": 126.9534117,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 관악로14길 16",
+      "resolvedAt": "2026-12-28T09:14:38.136Z"
+    }
+  },
+  {
+    "id": "naver-2074770134",
+    "naverPlaceId": "2074770134",
+    "naverUrl": "https://map.naver.com/p/entry/place/2074770134",
+    "name": "중화객잔수 강남점",
+    "address": "서울 강남구 강남대로66길 11",
+    "addressDetail": "1, 2층",
+    "area": "서울 강남",
+    "score": 3.5,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": null,
+        "reviewTitle": "비싼 땅값에도 살아남는 곳에는 이유가 있다",
+        "reviewDate": "2026-12-28",
+        "reviewImage": "./assets/photos/2074770134-1ccee829-84ae-4373-8290-6d5df2ad8793.png"
+      }
+    ],
+    "lat": 37.4920013,
+    "lng": 127.0318304,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 강남구 강남대로66길 11",
+      "resolvedAt": "2026-12-28T09:20:06.605Z"
     }
   }
 ]
