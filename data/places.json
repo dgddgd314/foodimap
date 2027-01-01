@@ -741,5 +741,59 @@
       "matchedAddress": "서울특별시 서초구 서초대로74길 51 강남역 롯데골드로즈",
       "resolvedAt": "2027-01-01T11:13:59.664Z"
     }
+  },
+  {
+    "id": "naver-2007323993",
+    "naverPlaceId": "2007323993",
+    "naverUrl": "https://map.naver.com/p/entry/place/2007323993",
+    "name": "진중 우육면관 신세계파미에스테이션",
+    "address": "서울 서초구 사평대로 205",
+    "addressDetail": "1층 FP112호",
+    "area": "서울 고속터미널",
+    "score": 2.5,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 2.5,
+        "reviewUrl": null,
+        "reviewTitle": "너무 많은 기대를 하고 가지는 말자",
+        "reviewDate": "2027-01-01",
+        "reviewImage": "./assets/photos/2007323993-c11af9e9-7dbc-4c20-b8bd-b8287245ed87.png"
+      }
+    ],
+    "lat": 37.5044921,
+    "lng": 127.0078453,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 서초구 사평대로 205 CENTRALCITY 반포천 복개주차장",
+      "resolvedAt": "2027-01-01T13:23:27.249Z"
+    }
+  },
+  {
+    "id": "naver-3906445779",
+    "naverPlaceId": "3906445779",
+    "naverUrl": "https://map.naver.com/p/entry/place/3906445779",
+    "name": "백천 홍두깨 칼국수",
+    "address": "서울 관악구 신림로 73",
+    "addressDetail": "1층 104호",
+    "area": "서울 신림동",
+    "score": 3.5,
+    "summary": "사장님의 따뜻한 마음이 누군가에게는 추억으로",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": "https://food.dgddgd314.com/13",
+        "reviewTitle": "",
+        "reviewDate": "",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.4704613,
+    "lng": 126.9412733,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 신림로 73",
+      "resolvedAt": "2027-01-01T13:59:23.646Z"
+    }
   }
 ]
