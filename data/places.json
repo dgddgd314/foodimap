@@ -61,8 +61,8 @@
     "address": "서울 관악구 관악로14길 105",
     "addressDetail": "지하 1층",
     "area": "서울 서울대입구",
-    "score": 3.5,
-    "summary": "직접 손으로 뽑은 푸짐한 칼국수",
+    "score": 3.25,
+    "summary": "직접 손으로 뽑은 푸짐한 칼국수, 그렇지만 장칼국수는 엄마의 손맛을 모두 가린다",
     "lat": 37.4778837,
     "lng": 126.9582535,
     "geocoding": {
@@ -77,6 +77,13 @@
         "reviewTitle": "",
         "reviewDate": "2026-11-10",
         "reviewImage": ""
+      },
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "",
+        "reviewDate": "2027-01-01",
+        "reviewImage": "./assets/photos/20856322-0536e7a4-c3c7-4913-bf39-67b4185f759c.png"
       }
     ]
   },
@@ -153,7 +160,7 @@
         "reviewImage": ""
       }
     ],
-    "lat": 37.4797395,
+    "lat": 37.47952005,
     "lng": 126.9528757,
     "geocoding": {
       "provider": "naver",
@@ -652,6 +659,87 @@
       "provider": "naver",
       "matchedAddress": "서울특별시 강남구 강남대로66길 11",
       "resolvedAt": "2026-12-28T09:20:06.605Z"
+    }
+  },
+  {
+    "id": "naver-1850661993",
+    "naverPlaceId": "1850661993",
+    "naverUrl": "https://map.naver.com/p/entry/place/1850661993",
+    "name": "스시라온",
+    "address": "서울 성동구 성수일로 10",
+    "addressDetail": "1층 106호",
+    "area": "서울 성수",
+    "score": 3,
+    "summary": "가격을 고려하면 Wow point가 있었어야 했다",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": "https://food.dgddgd314.com/12",
+        "reviewTitle": "",
+        "reviewDate": "",
+        "reviewImage": ""
+      }
+    ],
+    "lat": 37.5412781,
+    "lng": 127.0488281,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 성동구 성수일로 10 서울숲 ITCT 지식산업센터",
+      "resolvedAt": "2027-01-01T11:09:24.565Z"
+    }
+  },
+  {
+    "id": "naver-19878517",
+    "naverPlaceId": "19878517",
+    "naverUrl": "https://map.naver.com/p/entry/place/19878517",
+    "name": "옷살 서울대입구본점",
+    "address": "서울 관악구 관악로 164",
+    "addressDetail": "지하 1층 104~105호",
+    "area": "서울 서울대입구",
+    "score": 3.5,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3.5,
+        "reviewUrl": null,
+        "reviewTitle": "이 근처에서 가장 맛있는 인도음식점",
+        "reviewDate": "2027-01-01",
+        "reviewImage": "./assets/photos/19878517-04b76a2e-a00f-4dd4-8f49-9660604103cc.png"
+      }
+    ],
+    "lat": 37.4797395,
+    "lng": 126.9528757,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 관악구 관악로 164 대우디오슈페리움1단지",
+      "resolvedAt": "2027-01-01T11:11:34.154Z"
+    }
+  },
+  {
+    "id": "naver-1996791871",
+    "naverPlaceId": "1996791871",
+    "naverUrl": "https://map.naver.com/p/entry/place/1996791871",
+    "name": "필라델피아 서초점",
+    "address": "서울 서초구 서초대로74길 51",
+    "addressDetail": "1층",
+    "area": "서울 강남",
+    "score": 3,
+    "summary": "",
+    "reviews": [
+      {
+        "score": 3,
+        "reviewUrl": null,
+        "reviewTitle": "이 근처에서는 가성비 픽",
+        "reviewDate": "2027-01-01",
+        "reviewImage": "./assets/photos/1996791871-6046f33a-a81c-4bed-be2b-bcddd8183016.png"
+      }
+    ],
+    "lat": 37.4930679,
+    "lng": 127.0284172,
+    "geocoding": {
+      "provider": "naver",
+      "matchedAddress": "서울특별시 서초구 서초대로74길 51 강남역 롯데골드로즈",
+      "resolvedAt": "2027-01-01T11:13:59.664Z"
     }
   }
 ]
